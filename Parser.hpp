@@ -31,7 +31,7 @@ private:
     ParseResult _result;
     State _state;
 
-    std::string incompleteBuffer;
+    std::string _incompleteBuffer;
 
     std::size_t _contentLength;
     std::size_t _bodyBytesReceived;

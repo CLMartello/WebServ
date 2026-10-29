@@ -19,7 +19,7 @@ ParseResult Parser::parse(const char* bytes, std::size_t size)
     _result._parsingStatus = INCOMPLETE;
     _result._errorStatusCode = 0;
 
-    incompleteBuffer.append(bytes, size);
+    _incompleteBuffer.append(bytes, size);
     while (continueParse)
     {
         if (_state == REQUEST_LINE)
@@ -51,8 +51,24 @@ ParseResult Parser::parse(const char* bytes, std::size_t size)
 }
 
 void Parser::parseRequestLine() {
-    std::sstream ss >> incompleteBuffer;
-
+    for (int i = 0; i < _incompleteBuffer.length(); i++) {
+        if (str + i, CRFL, 2)
+        {
+            _state = HEADERS;
+            std::string requestLineParse = _incompleteBuffer.substr(0, i - 1);
+            break;
+        }
+    }
+    for (int i = 0; i < requestLineParse.length(); i++) {
+        if (_incompleteBuffer[i] == ' ')
+            _httpRequest._request._method = _incompleteBuffer.substr(0, i);
+        else if (_incompleteBuffer[i] == ' ')
+            _httpRequest._request._target = _incompleteBuffer.substr(0, i);
+        else if (_incompleteBuffer[i] == ' ')
+            _httpRequest._request._httpVersion = _incompleteBuffer.substr(0, i);
+    }
+    checkRequestLine();
+    _incompleteBuffer.erase(0, i + 1);
 }
 
 void Parser::parseHeaders() {}
