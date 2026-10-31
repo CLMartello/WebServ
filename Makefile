@@ -10,7 +10,7 @@
 #*                                                                            */
 #* ************************************************************************** */
 
-NAME_1 = Network
+NAME_1 = WebServer
 
 CFLAGS = -Wall -Wextra -Werror -std=c++98
 
@@ -22,7 +22,7 @@ INC = -I ./
 
 obj_dir = build/
 
-src = Network.cpp
+src = main.cpp
 
 tmp = $(notdir $(src))
 obj = $(tmp:.cpp=.o)

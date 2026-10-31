@@ -1,7 +1,7 @@
 /* ************************************************************************** */
 /*                                                                            */
 /*                                                        :::      ::::::::   */
-/*   EventLoop.cpp                                      :+:      :+:    :+:   */
+/*   NetworkManage.hpp                                  :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
 /*   By: frnicola <marvin@42.fr>                    +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
@@ -10,5 +10,18 @@
 /*                                                                            */
 /* ************************************************************************** */
 
+#include "ServerConfig.hpp"
+#include "src/port/ListeningSocket.hpp"
+
+class NetworkManage
+{
+	private:
+		ListeningSocket	listeningSockets[MAXPORT];
+		ServerConfig	serverConfig;
+
+	public:
+		NetworkManage(ServerConfig serverConfig);
+		void	initialize();
+};
 
 
