@@ -3,7 +3,11 @@
 #define PARSER_HPP
 
 # include "HttpTypes.hpp"
+# include "HttpRequest.hpp"
+
 # include <string>
+# include <iostream>
+# include <cctype>
 
 class Parser {
 public:
@@ -22,9 +26,7 @@ public:
     Parser();
     ~Parser();
 
-    ParserResult parse(const char* bytes, std::size_t size);
-
-
+    ParseResult parse(const char* bytes, std::size_t size);
 
 private:
     HttpRequest _httpRequest;
@@ -33,21 +35,25 @@ private:
 
     std::string _incompleteBuffer;
 
-    std::size_t _contentLength;
-    std::size_t _bodyBytesReceived;
-    std::size_t _currentChunkSize;
-    std::size_t _maximumBodySize;
+    // size_t _contentLength;
+    // size_t _bodyBytesReceived;
+    // size_t _currentChunkSize;
+    // size_t _maximumBodySize;
 
-    bool _hasContentLength;
-    bool _isChunked;
+    // bool _hasContentLength;
+    // bool _isChunked;
 
-    void parseRequestLine();
-    void parseHeaders();
-    void parseFixedBody();
-    void parseChunkSize();
-    void parseChunkData();
-    void parseChunkEnd();
-    void parseTrailers();
+    void errorHandler(int errorNumber);
+
+    bool parseRequestLine();
+    bool parseHeaders();
+    bool parseFixedBody();
+    bool parseChunkSize();
+    bool parseChunkData();
+    bool parseChunkEnd();
+    bool parseTrailers();
+    
+    
 };
 
 #endif

@@ -4,6 +4,7 @@
 
 # include "HttpTypes.hpp"
 # include <string>
+# include <vector>
 
 class HttpRequest {
 private:
@@ -14,12 +15,12 @@ private:
     std::string body;
     std::string connection;
 public:
-    setRequest;
-    setHeader;
-    setPath;
-    setQuery;
-    setBody;
-    setConnection;
+    void setRequest(std::string method, std::string target, std::string version);
+    void setHeader();
+    void setPath();
+    void setQuery();
+    void setBody();
+    void setConnection();
 };
 
 #endif

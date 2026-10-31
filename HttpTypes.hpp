@@ -4,6 +4,8 @@
 
 # include <string>
 
+static const char* CRFL = "\r\n";
+
 enum method {
     UNKNOWN,
     GET,
