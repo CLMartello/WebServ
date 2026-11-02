@@ -8,6 +8,7 @@
 # include <string>
 # include <iostream>
 # include <cctype>
+# include <climits>
 
 class Parser {
 public:
@@ -35,15 +36,21 @@ private:
 
     std::string _incompleteBuffer;
 
-    // size_t _contentLength;
-    // size_t _bodyBytesReceived;
+    size_t _contentLength;
+    size_t _bodyBytesReceived;
     // size_t _currentChunkSize;
-    // size_t _maximumBodySize;
+    size_t _maximumBodySize;
+    
+    bool _hasHost;
+    bool _hasContentLength;
+    bool _isChunked;
 
-    // bool _hasContentLength;
-    // bool _isChunked;
+    //size_t headerSize;
+    //size_t headerCount;
 
     void errorHandler(int errorNumber);
+    bool isValidHeaderNameAndValue(std::string name, std::string value);
+
 
     bool parseRequestLine();
     bool parseHeaders();

@@ -10,16 +10,16 @@ class HttpRequest {
 private:
     RequestLine _request;
     std::vector<Header> _headers;
-    std::string path;
-    std::string query;
-    std::string body;
-    std::string connection;
+    std::string _path;
+    std::string _query;
+    std::string _body;
+    std::string _connection;
+
 public:
     void setRequest(std::string method, std::string target, std::string version);
-    void setHeader();
-    void setPath();
-    void setQuery();
-    void setBody();
+    void setHeader(std::string name, std::string value);
+    void setPathAndQuery();
+    void setBody(std::string body);
     void setConnection();
 };
 
