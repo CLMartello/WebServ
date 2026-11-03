@@ -3,8 +3,11 @@
 #define HTTPREQUEST_HPP
 
 # include "HttpTypes.hpp"
+# include "HttpUtils.hpp"
+
 # include <string>
 # include <vector>
+# include <algorithm>
 
 class HttpRequest {
 private:
@@ -13,14 +16,18 @@ private:
     std::string _path;
     std::string _query;
     std::string _body;
-    std::string _connection;
+    bool _closeConnection;
 
 public:
+    HttpRequest();
+    ~HttpRequest();
+
     void setRequest(std::string method, std::string target, std::string version);
     void setHeader(std::string name, std::string value);
     void setPathAndQuery();
-    void setBody(std::string body);
+    void setBody(std::string body, size_t size);
     void setConnection();
+    void printHttpRequestBody();
 };
 
 #endif

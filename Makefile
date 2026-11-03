@@ -10,7 +10,7 @@ CFLAGS = -Wall -Wextra -Werror -std=c++98 -g
 
 OBJS_DIR := objs
 
-CPPFILES = main.cpp Parser.cpp HttpRequest.cpp
+CPPFILES = main.cpp Parser.cpp HttpRequest.cpp HttpUtils.cpp
 
 OBJS = $(CPPFILES:%.cpp=$(OBJS_DIR)/%.o)
 

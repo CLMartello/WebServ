@@ -3,6 +3,13 @@
 #include "HttpRequest.hpp"
 #include <iostream>
 
+HttpRequest::HttpRequest()
+    : _closeConnection(false)
+{
+}
+
+HttpRequest::~HttpRequest() {}
+
 void HttpRequest::setPathAndQuery()
 {
     std::string prePath;
@@ -36,6 +43,19 @@ void HttpRequest::setPathAndQuery()
     std::cout << "This is the Query: " << _query << std::endl;
 }
 
+void HttpRequest::setConnection()
+{
+    for (size_t i = 0; i < _headers.size(); i++)
+    {
+        if (strCmpCaseInsensitive(_headers[i].name, "connection"))
+        {
+            if (strCmpCaseInsensitive(_headers[i].value, "close"))
+                _closeConnection = true;
+            std::cout << "The connection is 0 for open and 1 for close: " << _closeConnection << std::endl;
+        }
+    }
+}
+
 void HttpRequest::setRequest(std::string method, std::string target, std::string version)
 {
     if (method == "GET")
@@ -57,9 +77,16 @@ void HttpRequest::setHeader(std::string name, std::string value)
     header.value = value;
 
     _headers.push_back(header);
+    setConnection();
 }
 
-void HttpRequest::setBody(std::string body)
+void HttpRequest::printHttpRequestBody()
 {
-    _body = body;
+    std::cout << "This is the final Http Request body: "<< _body << std::endl;
+}
+
+void HttpRequest::setBody(std::string body, size_t size)
+{
+    _body.append(body, 0, size);
+    //std::cout << "The body append is: " << _body << std::endl;
 }

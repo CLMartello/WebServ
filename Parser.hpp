@@ -4,11 +4,13 @@
 
 # include "HttpTypes.hpp"
 # include "HttpRequest.hpp"
+# include "HttpUtils.hpp"
 
 # include <string>
 # include <iostream>
 # include <cctype>
 # include <climits>
+# include <cerrno>
 
 class Parser {
 public:
@@ -17,8 +19,7 @@ public:
         HEADERS,
         FIXED_BODY,
         CHUNK_SIZE,
-        CHUNK_DATA,
-        CHUNK_END,
+        CHUNK_BODY,
         TRAILERS,
         FINISHED,
         FAILED
@@ -32,13 +33,13 @@ public:
 private:
     HttpRequest _httpRequest;
     ParseResult _result;
-    State _state;
+    State       _state;
 
     std::string _incompleteBuffer;
 
     size_t _contentLength;
     size_t _bodyBytesReceived;
-    // size_t _currentChunkSize;
+    size_t _currentChunkSize;
     size_t _maximumBodySize;
     
     bool _hasHost;
@@ -49,15 +50,14 @@ private:
     //size_t headerCount;
 
     void errorHandler(int errorNumber);
-    bool isValidHeaderNameAndValue(std::string name, std::string value);
-
+    bool isValidHeaderNameAndValue(const std::string& name, std::string& value);
+    bool extractLine(std::string& line);
 
     bool parseRequestLine();
     bool parseHeaders();
     bool parseFixedBody();
+    bool parseChunkBody();
     bool parseChunkSize();
-    bool parseChunkData();
-    bool parseChunkEnd();
     bool parseTrailers();
     
     

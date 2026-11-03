@@ -4,7 +4,7 @@ Parser::Parser()
     :   _state(REQUEST_LINE),
         _contentLength(0),
         _bodyBytesReceived(0),
-        // _currentChunkSize(0),
+        _currentChunkSize(0),
         _maximumBodySize(1024 * 1024),
         _hasHost(false),
         _hasContentLength(false),
@@ -23,7 +23,6 @@ ParseResult Parser::parse(const char* bytes, std::size_t size)
     _incompleteBuffer.append(bytes, size);
     while (continueParse)
     {
-        //std::cout << "State in the Parse Function: " << _state << std::endl;
         if (_state == REQUEST_LINE)
             continueParse = parseRequestLine();
         else if (_state == HEADERS)
@@ -32,15 +31,14 @@ ParseResult Parser::parse(const char* bytes, std::size_t size)
             continueParse = parseFixedBody();
         else if (_state == CHUNK_SIZE)
             continueParse = parseChunkSize();
-        else if (_state == CHUNK_DATA)
-            continueParse = parseChunkData();
-        else if (_state == CHUNK_END)
-            continueParse = parseChunkEnd();
+        else if (_state == CHUNK_BODY)
+            continueParse = parseChunkBody();
         else if (_state == TRAILERS)
             continueParse = parseTrailers();
         else if (_state == FINISHED)
         {
             _result._parsingStatus = COMPLETE;
+            //std::cout << "The incomplete buffer is: " << _incompleteBuffer << std::endl;
             break;
         }
         else if (_state == FAILED)
@@ -49,6 +47,7 @@ ParseResult Parser::parse(const char* bytes, std::size_t size)
             break;
         }
     }
+    //if error or complete, send to http request??
     return (_result);
 }
 
@@ -69,25 +68,8 @@ static bool isValidChars(std::string& word)
     return (true);
 }
 
-static bool strCmpCaseInsensitive(std::string string1, std::string string2)
-{
-    if (string1.length() != string2.length())
-        return (false);
-
-    for (size_t i = 0; i < string1.length(); i++)
-    {
-        if (tolower(string1[i]) != tolower(string2[i]))
-            return (false);
-    }
-
-    return (true);
-}
-
 static bool isValidHeaderValue(std::string& word)
 {
-    if (word.empty())
-        return (false);
-
     for (size_t i = 0; i < word.length(); i++)
     {
         char c = word[i];
@@ -131,51 +113,59 @@ static bool isValidTarget(std::string target)
         return (false);
 }
 
-bool Parser::parseRequestLine()
+bool Parser::extractLine(std::string& line)
 {
-    //std::cout << "Incomplete buffer of Request Line: " << _incompleteBuffer << std::endl;
+    size_t posCRFL = _incompleteBuffer.find(CRFL);
 
-    size_t pos = _incompleteBuffer.find(CRFL);
-
-    if (pos == std::string::npos)
+    if (posCRFL == std::string::npos)
         return (false);
 
-    std::string requestLineParse = _incompleteBuffer.substr(0, pos);
-    _incompleteBuffer.erase(0, pos + 2);
-    _state = HEADERS;
+    line = _incompleteBuffer.substr(0, posCRFL);
+    _incompleteBuffer.erase(0, posCRFL + 2);
+    
+    return (true);
+}
 
-    size_t firstSpace = requestLineParse.find(' ');
-    size_t secondSpace = requestLineParse.find(' ', firstSpace + 1);
+bool Parser::parseRequestLine()
+{
+    std::string requestLine;
+    if (!extractLine(requestLine))
+        return (false);
+    
+    size_t firstSpace = requestLine.find(' ');
+    size_t secondSpace = requestLine.find(' ', firstSpace + 1);
 
     if (firstSpace == std::string::npos || secondSpace == std::string::npos)
-        return (errorHandler(400), false); //400 bad request
+        return (errorHandler(400), false);
 
-    std::string method = requestLineParse.substr(0, firstSpace);
+    std::string method = requestLine.substr(0, firstSpace);
     if (!isValidChars(method))
         return (errorHandler(400), false);
     if (method != "GET" && method != "POST" && method != "DELETE")
-        return (errorHandler(501), false); //501 not implemented
+        return (errorHandler(501), false);
 
-    std::string target = requestLineParse.substr(firstSpace + 1, (secondSpace - firstSpace - 1));
+    std::string target = requestLine.substr(firstSpace + 1, (secondSpace - firstSpace - 1));
     if (target.empty() || !isValidTarget(target))
         return (errorHandler(400), false);
     
-    std::string version = requestLineParse.substr(secondSpace + 1);
+    std::string version = requestLine.substr(secondSpace + 1);
     if (version.empty() || !isValidVersion(version))
         return (errorHandler(400), false);
 
-    if (version != "HTTP/1.1") //&& version != "HTTP/1.0") maybe it does not support HTTP/1.0
-        return (errorHandler(505), false); //505 http version not supported
+    if (version != "HTTP/1.1")
+        return (errorHandler(505), false);
 
     std::cout << "Method is: " << method << std::endl;
     std::cout << "Target is: " << target << std::endl;
     std::cout << "Version is: " << version << std::endl;
     
     _httpRequest.setRequest(method, target, version);
+    _state = HEADERS;
+    
     return (true);
 }
 
-static std::string ft_trim(std::string word)
+static std::string ft_trim(std::string& word)
 {
     size_t start = word.find_first_not_of(" \t");
 
@@ -187,7 +177,7 @@ static std::string ft_trim(std::string word)
     return (word.substr(start, end - start + 1));
 }
 
-bool parseContentLength(std::string value, size_t& result)
+static bool parseContentLength(const std::string& value, size_t& result)
 {
     result = 0;
 
@@ -203,90 +193,103 @@ bool parseContentLength(std::string value, size_t& result)
     return (true);
 }
 
-bool Parser::isValidHeaderNameAndValue(std::string name, std::string value)
+bool Parser::isValidHeaderNameAndValue(const std::string& name, std::string& value)
 {
     if (strCmpCaseInsensitive(name, "host") && _hasHost == false)
     {
         if (_hasHost)
-            return (false);
+            return (errorHandler(400), false);
         _hasHost = true;
     }
             
     else if (strCmpCaseInsensitive(name, "content-length"))
     {
         if (_hasContentLength || _isChunked)
-            return (false);
+            return (errorHandler(400), false);
         _hasContentLength = true;
         size_t contentLengthNumber;
         if (!parseContentLength(value, contentLengthNumber))
-            return (false);
+            return (errorHandler(400), false);
         _contentLength = contentLengthNumber;
     }
 
     else if (strCmpCaseInsensitive(name, "transfer-encoding"))
     {
         if (_isChunked || _hasContentLength)
-           return (false);
-        if (!strCmpCaseInsensitive(value, "chunked"))
-            return (false);    
+           return (errorHandler(400), false);
+        if (strCmpCaseInsensitive(value, "gzip") ||
+            strCmpCaseInsensitive(value, "compress") ||
+            strCmpCaseInsensitive(value, "deflate")
+        )
+            return (errorHandler(501), false);
+        else if (value.empty() || !strCmpCaseInsensitive(value, "chunked"))
+            return (errorHandler(400), false);
         _isChunked = true;
     }
+
     return (true);
 }
 
-bool Parser::parseHeaders() {
-    //std::cout << "Incomplete buffer of Headers: " << _incompleteBuffer << std::endl;
+static bool extractNameAndValue(std::string& name, std::string&value, const std::string& toExtract)
+{
+    size_t findColon = toExtract.find(":");
 
-    size_t pos = _incompleteBuffer.find("\r\n\r\n");
-
-    if (pos == std::string::npos)
+    if (findColon == std::string::npos)
         return (false);
 
-    std::string headersLineParse = _incompleteBuffer.substr(0, pos + 2);
-    _incompleteBuffer.erase(0, pos + 4);
+    name = toExtract.substr(0, findColon);
+    if (!isValidChars(name))
+        return (false);
+    std::cout << "The name is: " << name << std::endl;            
 
-    while (headersLineParse.length() > 0)
+    value = toExtract.substr(findColon + 1);
+    value = ft_trim(value);
+    if (!isValidHeaderValue(value))
+        return (false);
+
+    std::cout << "The value is: " << value << std::endl;
+    
+    return (true);   
+}
+
+bool Parser::parseHeaders()
+{
+    std::string headerLine;
+    if (!extractLine(headerLine))
+        return (false);
+
+    if (headerLine.empty())
     {
-        size_t findCRLF = headersLineParse.find(CRFL);
-        std::string line = headersLineParse.substr(0, findCRLF);
-        headersLineParse.erase(0, findCRLF + 2);
-
-        size_t findColon = line.find(":");
-
-        if (findColon == std::string::npos)
+        if (!_hasHost)
             return (errorHandler(400), false);
-
-        std::string name = line.substr(0, findColon);
-        if (!isValidChars(name))
-            return (errorHandler(400), false);
-        std::cout << "The name is: " << name << std::endl;            
-
-        std::string value = line.substr(findColon + 1);
-        value = ft_trim(value);
-        if (!isValidHeaderValue(value))
-            return (errorHandler(400), false);          
-        std::cout << "The value is: " << value << std::endl;
-
-        if (!isValidHeaderNameAndValue(name, value))
-            return (errorHandler(400), false);
-
-        _httpRequest.setHeader(name, value);
+        if (_isChunked)
+            _state = CHUNK_SIZE;
+        else if (_hasContentLength && _contentLength > 0)
+            _state = FIXED_BODY;
+        else
+            _state = FINISHED;
+        return (true);
     }
+    
+    std::string name;
+    std::string value;
+
+    if (!extractNameAndValue(name, value, headerLine))
+        return (errorHandler(400), false);
+
+    if (!isValidHeaderNameAndValue(name, value))
+        return (false);
+
+    _httpRequest.setHeader(name, value);
 
     if (_contentLength > _maximumBodySize)
         return (errorHandler(413), false);
 
-    if (_isChunked)
-        _state = CHUNK_SIZE;
-    else if (_hasContentLength && _contentLength > 0)
-        _state = FIXED_BODY;
-    else
-        _state = FINISHED;
-
     return (true);
 }
 
-bool Parser::parseFixedBody() {
+bool Parser::parseFixedBody()
+{
 
     if (_contentLength > _incompleteBuffer.length())
     {
@@ -294,28 +297,101 @@ bool Parser::parseFixedBody() {
         return (false);
     }
 
-    std::string fixedBody = _incompleteBuffer.substr(0, _contentLength);
+    _httpRequest.setBody(_incompleteBuffer, _contentLength);
     _incompleteBuffer.erase(0, _contentLength);
-
-    _httpRequest.setBody(fixedBody);
     _state = FINISHED;
 
+    _httpRequest.printHttpRequestBody();
+
     return (true);
-
 }
 
-bool Parser::parseChunkSize() {
-    return (false);
+static bool isValidChunkSizeHex(const std::string& chunkSizeHex)
+{
+    if (chunkSizeHex.empty())
+        return (false);
+
+    const std::string hexLetters = "ABCDEFabcdef";
+    
+    for (size_t i = 0; i < chunkSizeHex.length(); i++)
+    {
+        char c = chunkSizeHex[i];
+
+        if (!((c >= '0' && c <= '9') ||
+              (c >= 'A' && c <= 'F') ||
+              (c >= 'a' && c <= 'f')))
+            return (false);
+    }
+    return (true);
 }
 
-bool Parser::parseChunkData() {
-    return (false);
+bool Parser::parseChunkSize()
+{
+    std::string chunkSizeHex;
+    if (!extractLine(chunkSizeHex))
+        return (false);
+
+    if (!isValidChunkSizeHex(chunkSizeHex))
+        return (errorHandler(400), false);
+
+    char* end;
+    errno = 0;
+
+    long chunkSizeDec = std::strtol(chunkSizeHex.c_str(), &end, 16);
+    if (errno == ERANGE || *end != '\0' || end == chunkSizeHex.c_str())
+        return (errorHandler(400), false);
+    else
+        _currentChunkSize = static_cast<size_t>(chunkSizeDec);
+
+    if (_currentChunkSize == 0)
+    {
+        if (strCmpCaseInsensitive(_incompleteBuffer.substr(0, 2), CRFL))
+        {
+            _incompleteBuffer.erase(0, 2);
+            _state = FINISHED;
+        }
+        else
+            _state = TRAILERS;
+    }
+    else
+        _state = CHUNK_BODY;
+   
+    return (true);
 }
 
-bool Parser::parseChunkEnd() {
-    return (false);
+bool Parser::parseChunkBody()
+{
+    _httpRequest.setBody(_incompleteBuffer, _currentChunkSize);
+    _incompleteBuffer.erase(0, _currentChunkSize);
+
+    if (!strCmpCaseInsensitive(_incompleteBuffer.substr(0, 2), CRFL))
+        return (errorHandler(400), false);
+    else
+        _incompleteBuffer.erase(0, 2);
+
+    _state = CHUNK_SIZE;
+    return (true);
 }
 
-bool Parser::parseTrailers() {
-    return (false);
+bool Parser::parseTrailers()
+{
+    std::string trailerLine;
+    if (!extractLine(trailerLine))
+        return (false);
+
+    else if (trailerLine.empty())
+    {
+        _httpRequest.printHttpRequestBody();
+        _state = FINISHED;
+    }
+    else
+    {
+        std::string name;
+        std::string value;
+
+        if (!extractNameAndValue(name, value, trailerLine))
+            return (errorHandler(400), false);
+    }
+
+    return (true);
 }
