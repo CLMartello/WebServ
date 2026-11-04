@@ -49,13 +49,15 @@ ParseResult Parser::parse(const char* bytes, std::size_t size)
         _result._parsingStatus = COMPLETE;
         _httpRequest.printHttpRequestBody();
         //send HttpRequest to Routing
+        //Routing request;
+        //request.routingHttpRequest(_httpRequest);
     }
     if (_state == FAILED)
     {
         _result._parsingStatus = ERROR;
         printParserError();
-        //Response(_result);
-        //send _result to Response
+        HttpResponse errorResponse;
+        errorResponse.setHttpErrorResponse(_result._errorStatusCode);
     }
 
     return (_result);

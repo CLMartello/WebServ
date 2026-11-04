@@ -5,6 +5,7 @@
 # include "HttpTypes.hpp"
 # include "HttpRequest.hpp"
 # include "ParserUtils.hpp"
+# include "../Responses/HttpResponse.hpp"
 
 # include <string>
 # include <iostream>
