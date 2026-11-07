@@ -88,9 +88,8 @@ void ListeningSocket::printAddres()
 
     inet_ntop(AF_INET, &this->_addr.sin_addr, ip, sizeof(ip));
 
-    std::cout << "curl http://" << ip << ":"
+    std::cout << "ServerName: " << this->getServerConfig().getName()
+			<< " | curl http://" << ip << ":"
 			<< ntohs(this->_addr.sin_port)
-            << "/" << std::endl
-			<< " ServerName: " << this->getServerConfig().getName()
-			<< std::endl;
+            << "/" << std::endl;
 }
