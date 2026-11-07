@@ -12,6 +12,10 @@ public:
 	LocationConfig& operator=(const LocationConfig& other);
 	~LocationConfig();
 
+	//helpers
+	bool	isMethodAllowed(const std::string& method)const;
+	bool	hasRoot()const;
+
 	//getters
 	const std::string&				getPath()const;
 	const std::string&				getRoot()const;

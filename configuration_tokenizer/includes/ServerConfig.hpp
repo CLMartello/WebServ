@@ -13,6 +13,10 @@ public:
 	ServerConfig& operator=(const ServerConfig &other);
 	~ServerConfig();
 
+	//helpers
+	const LocationConfig*	findLocation(const std::string& uri)const;
+	std::string				getRootFor(const LocationConfig& location)const;
+
 	//getters
 	const std::string&					getHost()const;
 	const std::string&					getRoot()const;
