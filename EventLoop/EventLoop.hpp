@@ -1,7 +1,7 @@
 /* ************************************************************************** */
 /*                                                                            */
 /*                                                        :::      ::::::::   */
-/*   ListeningSocket.cpp		                        :+:      :+:    :+:   */
+/*   EventLoop.hpp                                      :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
 /*   By: frnicola <marvin@42.fr>                    +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
@@ -10,19 +10,24 @@
 /*                                                                            */
 /* ************************************************************************** */
 
-#include <sys/types.h>
-#include <sys/socket.h>
+#ifndef EVENTLOOP_HPP
+#define EVENTLOOP_HPP
+
+#include "ServerConfig.hpp"
+#include "Network/NetworkManage.hpp"
 #include <unistd.h>
-#include "ListeningSocket.hpp"
 
-ListeningSocket::ListeningSocket(const Config& config)
-    : fd(-1), config(config)
-{}
-
-void ListeningSocket::initialize()
+class ElentLoop
 {
-    fd = socket(AF_INET, SOCK_STREAM, 0);
+	private:
+		ServerConfig config;
+		NetworkManage network;
+	
+	public:
+		ElentLoop();
+		ElentLoop(ServerConfig _config, NetworkManage _network);
 
-    if (fd == -1)
-        throw std::runtime_error("Error creating socket");
-}
+		void accept_sequential();
+};
+
+#endif

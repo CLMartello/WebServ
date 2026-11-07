@@ -22,10 +22,13 @@ INC = -I ./
 
 obj_dir = build/
 
-src = main.cpp
+src = ./Network/NetworkManage.cpp \
+		./Network/ListeningSocket/ListeningSocket.cpp \
+		./EventLoop/EventLoop.cpp \
+		main.cpp 
+		
 
-tmp = $(notdir $(src))
-obj = $(tmp:.cpp=.o)
+obj = $(src:./%.cpp=$(obj_dir)%.o)
 
 # ======= Rules =======
 
@@ -33,10 +36,11 @@ all: $(NAME_1)
 
 # ======= Link Rule =======
 
-$(NAME_1): $(addprefix $(obj_dir), $(obj))
-	$(CC) $(CFLAGS) $^ -o $@
+$(NAME_1): $(obj)
+	$(CC) $(CFLAGS) $(INC) $^ -o $@
 
-build/%.o : %.cpp | $(obj_dir)
+$(obj_dir)%.o : %.cpp
+	mkdir -p $(@D)
 	$(CC) $(CFLAGS) $(INC) -c $< -o $@
 
 # ==============================

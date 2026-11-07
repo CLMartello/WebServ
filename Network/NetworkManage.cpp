@@ -10,7 +10,12 @@
 /*                                                                            */
 /* ************************************************************************** */
 
-#include "NetworkManage.hpp"
+#include <stdexcept>
+#include "./Network/NetworkManage.hpp"
+
+NetworkManage::NetworkManage()
+    : serverConfig()
+{}
 
 NetworkManage::NetworkManage(ServerConfig serverConfig)
     : serverConfig(serverConfig)
@@ -20,16 +25,17 @@ void NetworkManage::initialize()
 {
 	for(int i = 0; i < serverConfig.CantServers; i++)
 	{
-		ListeningSocket socket = ListeningSocket(serverConfig.configs[i]);
+		listeningSockets.push_back(ListeningSocket(serverConfig.configs[i]));
 
-		// Inicar el socket
-
-		// Ver el puerto
-
-		// Asociar socket con puerto
-
-		// Si todo esta bien, devuelvo un OK.
-
+		// init Socket with ip, and port
+		listeningSockets[i].initialize();
 	}
 }
 
+ListeningSocket NetworkManage::getSocket(int pos)
+{
+	if (pos >= serverConfig.CantServers)
+		throw std::runtime_error("There is no such thing as a size");
+
+	return(listeningSockets[pos]);
+}

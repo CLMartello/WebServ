@@ -10,23 +10,28 @@
 /*                                                                            */
 /* ************************************************************************** */
 
-#include <iostream>
-#include <string>
+#ifndef LISTENINGSOCKET_HPP
+#define LISTENINGSOCKET_HPP
+
 #include "ServerConfig.hpp"
+#include <netinet/in.h>
 
 class	ListeningSocket
 {
 	private:
 		int		fd;
 		Config	config;
-	
+		sockaddr_in addr;
+		
+
 	public:
+		ListeningSocket();
 		ListeningSocket(const Config& config);
 
+		void printAddres();
 		void initialize();
         int getFd() const;
 
 };
 
-
-
+#endif

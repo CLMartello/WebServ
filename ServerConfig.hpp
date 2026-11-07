@@ -10,21 +10,25 @@
 /*                                                                            */
 /* ************************************************************************** */
 
+#ifndef CONFIG_HPP
+#define CONFIG_HPP
+
 #include <iostream>
 #include <string>
-
-#define MAXPORT 65535
+#include <vector>
 
 class Config
 {
 	public:
-		int			porta; 	// 0 a MAXPORT
+		int			port; 	// 0 a MAXPORT
 		std::string	host;	// 0.0.0.0
 };
 
 class ServerConfig
 {
 	public:
-		Config	configs[MAXPORT];
+		std::vector<Config>	configs;
 		int		CantServers; // 0 a MAXPORT
 };
+
+#endif

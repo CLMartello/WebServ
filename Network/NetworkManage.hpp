@@ -10,18 +10,25 @@
 /*                                                                            */
 /* ************************************************************************** */
 
+#ifndef NETWORCKMANAGE_HPP
+#define NETWORCKMANAGE_HPP
+
 #include "ServerConfig.hpp"
-#include "src/port/ListeningSocket.hpp"
+#include "./Network/ListeningSocket/ListeningSocket.hpp"
+#include <vector>
 
 class NetworkManage
 {
 	private:
-		ListeningSocket	listeningSockets[MAXPORT];
+		std::vector<ListeningSocket>	listeningSockets;
 		ServerConfig	serverConfig;
 
 	public:
+		NetworkManage();
 		NetworkManage(ServerConfig serverConfig);
+		
 		void	initialize();
+		ListeningSocket getSocket(int pos);
 };
 
-
+#endif

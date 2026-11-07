@@ -1,1 +1,0 @@
-vou a presistar um .obj el cual me dice las configuraciones de peurtos y que ejecutar.
