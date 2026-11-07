@@ -46,7 +46,8 @@ void HttpRequest::setConnection()
     {
         if (strCmpCaseInsensitive(_headers[i].name, "connection"))
         {
-            if (strCmpCaseInsensitive(_headers[i].value, "close"))
+            if (strCmpCaseInsensitive(_headers[i].value, "close") ||
+                _headers[i].value.find("close") != std::string::npos)
                 _closeConnection = true;
         }
     }

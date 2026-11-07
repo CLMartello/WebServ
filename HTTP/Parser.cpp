@@ -56,8 +56,8 @@ ParseResult Parser::parse(const char* bytes, std::size_t size)
     {
         _result._parsingStatus = ERROR;
         printParserError();
-        HttpResponse errorResponse;
-        errorResponse.setHttpErrorResponse(_result._errorStatusCode);
+        //HttpResponse errorResponse;
+        //errorResponse.setHttpErrorResponse(_result._errorStatusCode);
     }
 
     return (_result);
@@ -213,10 +213,7 @@ bool Parser::parseHeaders()
 bool Parser::parseFixedBody()
 {
     if (_contentLength > _incompleteBuffer.length())
-    {
-        _bodyBytesReceived = _incompleteBuffer.length();
         return (false);
-    }
 
     _httpRequest.setBody(_incompleteBuffer, _contentLength);
     _incompleteBuffer.erase(0, _contentLength);
@@ -242,6 +239,10 @@ bool Parser::parseChunkSize()
         return (errorHandler(400), false);
     else
         _currentChunkSize = static_cast<size_t>(chunkSizeDec);
+
+    _bodyBytesReceived += _currentChunkSize;
+    if (_bodyBytesReceived > _maximumBodySize)
+            return (errorHandler(413), false);
 
     if (_currentChunkSize == 0)
     {
@@ -274,15 +275,15 @@ bool Parser::parseChunkBody()
 }
 
 bool Parser::parseTrailers()
-{
+{   
     std::string trailerLine;
     if (!extractLine(trailerLine))
         return (false);
 
     else if (trailerLine.empty())
     {
-        _httpRequest.printHttpRequestBody();
         _state = FINISHED;
+        return (true);
     }
     else
     {

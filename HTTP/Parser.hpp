@@ -12,6 +12,7 @@
 # include <cctype>
 # include <climits>
 # include <cerrno>
+# include <set>
 
 class Parser {
 public:
@@ -48,6 +49,7 @@ private:
     bool _hasContentLength;
     bool _isChunked;
 
+    //definir isso
     //size_t headerSize;
     //size_t headerCount;
 
