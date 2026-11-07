@@ -21,9 +21,9 @@ public:
 	const std::string&				getRoot()const;
 	const std::vector<std::string>&	getMethods()const;
 	const std::vector<std::string>&	getIndex()const;
-	bool							hasAutoIndex()const;
+	bool							hasAutoIndex()const; //default is FALSE.
 	const std::string&				getUploadDir()const;
-	int								getRedirectCode()const;
+	int								getRedirectCode()const; //default is ZERO. I.e. if this is zero we have no error codes
 	const std::string&				getRedirectTarget()const;
 	const std::map<
 		std::string, std::string>&	getCgi()const;
@@ -34,7 +34,7 @@ public:
 	void	addMethod(const std::string& method);
 	void	addIndex(const std::string& file);
 	void	setAutoIndex(bool value);
-	void	setUploadDir(const std::string& dir);
+	void	setUploadDir(const std::string& path);
 	void	setRedirect(int code, const std::string& target);
 	void	addCgi(const std::string& ext, const std::string& interpreter);
 
