@@ -1,0 +1,45 @@
+#ifndef SERVERCONFIG_HPP
+#define SERVERCONFIG_HPP
+
+#include <string>
+#include <vector>
+#include <map>
+#include "LocationConfig.hpp"
+
+class ServerConfig {
+public:
+	ServerConfig();
+	ServerConfig(const ServerConfig &other);
+	ServerConfig& operator=(const ServerConfig &other);
+	~ServerConfig();
+
+	//getters
+	const std::string&					getHost()const;
+	const std::string&					getRoot()const;
+	const std::string&					getName()const;
+	size_t								getMaxBodySize()const;
+	int									getPort()const;
+	const std::map<int, std::string>&	getErrorPages()const;
+	const std::vector<LocationConfig>&	getLocations()const;
+
+	//setters
+	void	setHost(const std::string& host);
+	void	setRoot(const std::string& root);
+	void	setName(const std::string& name);
+	void	setMaxBodySize(size_t bytes);
+	void	setPort(int port);
+	void	addErrorPage(int code, const std::string& path);
+	void	addLocation(const LocationConfig& location);
+
+private:
+	std::string					_host;
+	std::string					_root;
+	std::string					_name;
+	size_t						_maxBodySize;
+	int							_port;
+	std::map<int, std::string>	_errorPages;
+	std::vector<LocationConfig>	_locations;
+};
+
+
+#endif
