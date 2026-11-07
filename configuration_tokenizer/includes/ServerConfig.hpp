@@ -24,20 +24,18 @@ public:
 	std::string				getRootFor(const LocationConfig& location)const;
 
 	//getters
-	const std::string&					getHost()const;
-	const std::string&					getRoot()const;
-	const std::string&					getName()const;
-	size_t								getMaxBodySize()const;
-	int									getPort()const;
-	const std::map<int, std::string>&	getErrorPages()const;
-	const std::vector<LocationConfig>&	getLocations()const;
+	const std::vector<_interfaceStruct>&	getInterface()const;
+	const std::string&						getRoot()const;
+	const std::string&						getName()const;
+	size_t									getMaxBodySize()const;
+	const std::map<int, std::string>&		getErrorPages()const;
+	const std::vector<LocationConfig>&		getLocations()const;
 
 	//setters
-	void	setHost(const std::string& host);
+	void	addInterface(const std::string& host, int port);
 	void	setRoot(const std::string& root);
 	void	setName(const std::string& name);
 	void	setMaxBodySize(size_t bytes);
-	void	setPort(int port);
 	void	addErrorPage(int code, const std::string& path);
 	void	addLocation(const LocationConfig& location);
 
