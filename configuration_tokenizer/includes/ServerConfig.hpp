@@ -6,6 +6,12 @@
 #include <map>
 #include "LocationConfig.hpp"
 
+struct _interfaceStruct
+{
+	std::string	_host;
+	int			_port;
+};
+
 class ServerConfig {
 public:
 	ServerConfig();
@@ -36,13 +42,12 @@ public:
 	void	addLocation(const LocationConfig& location);
 
 private:
-	std::string					_host;
-	std::string					_root;
-	std::string					_name;
-	size_t						_maxBodySize;
-	int							_port;
-	std::map<int, std::string>	_errorPages;
-	std::vector<LocationConfig>	_locations;
+	std::vector<_interfaceStruct>	_interfaces;
+	std::string						_root;
+	std::string						_name;
+	size_t							_maxBodySize;
+	std::map<int, std::string>		_errorPages;
+	std::vector<LocationConfig>		_locations;
 };
 
 
