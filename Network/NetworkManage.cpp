@@ -10,32 +10,46 @@
 /*                                                                            */
 /* ************************************************************************** */
 
-#include <stdexcept>
 #include "./Network/NetworkManage.hpp"
 
-NetworkManage::NetworkManage()
-    : serverConfig()
-{}
+NetworkManage::NetworkManage() : _serverConfig()
+{};
 
-NetworkManage::NetworkManage(ServerConfig serverConfig)
-    : serverConfig(serverConfig)
-{}
+NetworkManage::NetworkManage(std::vector<ServerConfig> serverConfig): _serverConfig(serverConfig) 
+{};
+
+NetworkManage& NetworkManage::operator=(const NetworkManage& other)
+{
+	if (this != &other)
+	{
+		_listeningSockets = other._listeningSockets;
+		_serverConfig = other._serverConfig;
+	}
+	return (*this);
+}
+
+NetworkManage::~NetworkManage()
+{};
 
 void NetworkManage::initialize()
 {
-	for(int i = 0; i < serverConfig.CantServers; i++)
+	// config for config
+	for (std::size_t i = 0; i < _serverConfig.size(); i++)
 	{
-		listeningSockets.push_back(ListeningSocket(serverConfig.configs[i]));
+		// interface for interface
+		for (std::size_t x = 0; x < _serverConfig[i].getInterface().size(); x++)
+		{
+			ListeningSocket socket = ListeningSocket(_serverConfig[i].getInterface()[x]);
 
-		// init Socket with ip, and port
-		listeningSockets[i].initialize();
+			// init Socket with ip and port
+			socket.initialize();
+			socket.setServerConfig(_serverConfig[i]);
+			_listeningSockets.push_back(socket);
+		}
 	}
 }
 
-ListeningSocket NetworkManage::getSocket(int pos)
+std::vector<ListeningSocket> NetworkManage::getSockets()
 {
-	if (pos >= serverConfig.CantServers)
-		throw std::runtime_error("There is no such thing as a size");
-
-	return(listeningSockets[pos]);
+	return (_listeningSockets);
 }

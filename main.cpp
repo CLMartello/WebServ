@@ -10,39 +10,33 @@
 /*                                                                            */
 /* ************************************************************************** */
 
-#include "ServerConfig.hpp"
+#include <vector>
+#include "configuration_tokenizer/includes/ServerConfig.hpp"
 #include "Network/NetworkManage.hpp"
 #include "EventLoop/EventLoop.hpp"
 
 int	main()
 {
 	// Parsing ade
-	ServerConfig conf = ServerConfig();
-	conf.CantServers = 3;
+	std::vector<ServerConfig>	Servers;
 
-	Config config;
-	config.host = "0.0.0.0";
-	config.port = 6000;
+	// Server 1
+	ServerConfig conf1 = ServerConfig();
+	conf1.setName("Server 1");
+	conf1.addInterface("0.0.0.0", 6500);
+	Servers.push_back(conf1);
 
-	Config config1;
-	config1.host = "0.0.0.0";
-	config1.port = 7000;
+	// Server 2
+	ServerConfig conf2 = ServerConfig();
+	conf2.setName("Server 2");
+	conf2.addInterface("0.0.0.0", 7500);
+	Servers.push_back(conf2);
 
-	Config config2;
-	config2.host = "0.0.0.0";
-	config2.port = 8000;
-	
-	conf.configs.push_back(config);
-	conf.configs.push_back(config1);
-	conf.configs.push_back(config2);
-
-
-	// Network socket, puertos and ip
-	NetworkManage Net = NetworkManage(conf);
-	Net.initialize();
+	// Network socket, puertos and ip for all servers
+	NetworkManage Network = NetworkManage(Servers);
+	Network.initialize();
 
 	// Elevenlopp acept and response
-	ElentLoop event = ElentLoop(conf, Net);
+	ElentLoop event = ElentLoop(Servers, Network);
 	event.accept_sequential();
-
 }

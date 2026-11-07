@@ -12,32 +12,45 @@
 
 #include "EventLoop/EventLoop.hpp"
 
-ElentLoop::ElentLoop(){}
+ElentLoop::ElentLoop()
+{};
 
-ElentLoop::ElentLoop(ServerConfig _config, NetworkManage _network)
-	: config(_config), network(_network)
-{}
+ElentLoop::ElentLoop(std::vector<ServerConfig> config, NetworkManage network) 
+	: _config(config), _network(network)
+{};
+
+ElentLoop& ElentLoop::operator=(const ElentLoop& other)
+{
+	if (this != &other)
+	{
+		_config = other._config;
+		_network = other._network;
+	}
+	return (*this);
+}
+
+ElentLoop::~ElentLoop()
+{};
 
 void ElentLoop::accept_sequential()
 {
 	while (true)
 	{
-		for(int i = 0; i < this->config.CantServers; i++)
+		for (std::size_t i = 0; i < this->_network.getSockets().size(); i++)
 		{
-			// espero el acept
-			this->network.getSocket(i).printAddres();
-			int serverFd = this->network.getSocket(i).getFd();
+			// I take the socket
+			this->_network.getSockets()[i].printAddres();
+			int serverFd = this->_network.getSockets()[i].getFd();
 
-			// Esperar una conexión
+			// Waiting for connections
 			std::cout << "Waiting for connections..." << std::endl;
 			int clientFd = accept(serverFd, NULL, NULL);
 
 			if (clientFd == -1)
 				throw std::runtime_error("Error accept");
 
-			std::cout << "New Client!" << std::endl;
-
 			// Read sent client
+			std::cout << "New Client!" << std::endl;
 			char buffer[4096];
 
 			ssize_t bytes = recv(clientFd, buffer, sizeof(buffer), 0);

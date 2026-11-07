@@ -13,19 +13,21 @@
 #ifndef EVENTLOOP_HPP
 #define EVENTLOOP_HPP
 
-#include "ServerConfig.hpp"
+#include "configuration_tokenizer/includes/ServerConfig.hpp"
 #include "Network/NetworkManage.hpp"
 #include <unistd.h>
 
 class ElentLoop
 {
 	private:
-		ServerConfig config;
-		NetworkManage network;
+		std::vector<ServerConfig>	_config;
+		NetworkManage				_network;
 	
 	public:
 		ElentLoop();
-		ElentLoop(ServerConfig _config, NetworkManage _network);
+		ElentLoop(std::vector<ServerConfig> config, NetworkManage network);
+		ElentLoop& operator=(const ElentLoop& other);
+		~ElentLoop();
 
 		void accept_sequential();
 };

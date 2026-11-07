@@ -25,6 +25,8 @@ obj_dir = build/
 src = ./Network/NetworkManage.cpp \
 		./Network/ListeningSocket/ListeningSocket.cpp \
 		./EventLoop/EventLoop.cpp \
+		./configuration_tokenizer/src/LocationConfig.cpp \
+		./configuration_tokenizer/src/ServerConfig.cpp \
 		main.cpp 
 		
 

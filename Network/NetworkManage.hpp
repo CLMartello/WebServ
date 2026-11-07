@@ -13,22 +13,24 @@
 #ifndef NETWORCKMANAGE_HPP
 #define NETWORCKMANAGE_HPP
 
-#include "ServerConfig.hpp"
+#include "configuration_tokenizer/includes/ServerConfig.hpp"
 #include "./Network/ListeningSocket/ListeningSocket.hpp"
 #include <vector>
 
 class NetworkManage
 {
 	private:
-		std::vector<ListeningSocket>	listeningSockets;
-		ServerConfig	serverConfig;
+		std::vector<ListeningSocket>	_listeningSockets;
+		std::vector<ServerConfig>		_serverConfig;
 
 	public:
 		NetworkManage();
-		NetworkManage(ServerConfig serverConfig);
+		NetworkManage(std::vector<ServerConfig> serverConfig);
+		NetworkManage& operator=(const NetworkManage& other);
+		~NetworkManage();
 		
-		void	initialize();
-		ListeningSocket getSocket(int pos);
+		void							initialize();
+		std::vector<ListeningSocket>	getSockets();
 };
 
 #endif
