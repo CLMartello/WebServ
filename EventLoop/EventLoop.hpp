@@ -34,6 +34,9 @@ class ElentLoop
 
 		//helpers
 		void	acceptConnection(int serverFd);
+		void	acceptConnectionWithPoll(int serverFd);
+		void 	readClient(int clientFd);
+		void 	readClientWithPoll(int clientFd);
 
 		// funcion only test
 		void	acceptSequential();

@@ -50,6 +50,11 @@ void ListeningSocket::initialize()
 	if (setsockopt(this->_fd, SOL_SOCKET, SO_REUSEADDR,	&opt, sizeof(opt)) == -1)
 		throw std::runtime_error("[ListeningSocket] Error setting SO_REUSEADDR");
 
+	// Socket not blocking
+	int flags = fcntl(this->_fd, F_GETFL, 0);
+	if (flags == -1 || fcntl(this->_fd, F_SETFL, flags | O_NONBLOCK) == -1)
+		throw std::runtime_error("[ListeningSocket] Error setting non-blocking");
+		
 	// confguramos la ip:port
 	this->_addr.sin_family = AF_INET;
 	this->_addr.sin_port = htons(_config._port);

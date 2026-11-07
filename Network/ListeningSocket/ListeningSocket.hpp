@@ -23,6 +23,7 @@
 #include <string>
 #include <arpa/inet.h>
 #include <iostream>
+#include <fcntl.h>
 
 class	ListeningSocket
 {
