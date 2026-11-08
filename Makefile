@@ -1,15 +1,3 @@
-#* ************************************************************************** */
-#*                                                                            */
-#*                                                        :::      ::::::::   */
-#*   Makefile		                                    :+:      :+:    :+:   */
-#*                                                    +:+ +:+         +:+     */
-#*   By: frnicola <marvin@42.fr>                    +#+  +:+       +#+        */
-#*                                                +#+#+#+#+#+   +#+           */
-#*   Created: 2026/10/31 17:44:00 by frnicola          #+#    #+#             */
-#*   Updated: 2026/10/31 17:44:03 by frnicola         ###   ########.fr       */
-#*                                                                            */
-#* ************************************************************************** */
-
 NAME_1 = WebServer
 
 CFLAGS = -Wall -Wextra -Werror -std=c++98
@@ -24,9 +12,14 @@ obj_dir = build/
 
 src = ./Network/NetworkManage.cpp \
 		./Network/ListeningSocket/ListeningSocket.cpp \
+		\
 		./EventLoop/EventLoop.cpp \
+		./EventLoop/EventLooSequential.cpp \
+		./EventLoop/EventLoopPoll.cpp \
+		\
 		./configuration_tokenizer/src/LocationConfig.cpp \
 		./configuration_tokenizer/src/ServerConfig.cpp \
+		\
 		main.cpp 
 		
 
