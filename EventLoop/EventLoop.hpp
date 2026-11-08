@@ -4,8 +4,10 @@
 
 #include "configuration_tokenizer/includes/ServerConfig.hpp"
 #include "Network/NetworkManage.hpp"
+#include "HTTP/Parser.hpp"
 #include <unistd.h>
 #include <poll.h>
+#include <map>
 #include <vector>
 
 class ElentLoop
@@ -14,6 +16,7 @@ class ElentLoop
 		std::vector<ServerConfig>	_config;
 		std::vector<pollfd> 		_fdsPoll;
 		NetworkManage				_network;
+		std::map<int, Parser>		_parsers;
 		
 	public:
 		ElentLoop();
@@ -27,11 +30,10 @@ class ElentLoop
 		void 	readClient(int clientFd);
 		void 	readClientWithPoll(int clientFd);
 
-		// funcion only test
 		void	acceptSequential();
-		
 		void	acceptPoll();
 		void	createPoll();
+		ssize_t	accionForRead(int clientFd);
 };
 
 #endif

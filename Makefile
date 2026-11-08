@@ -20,6 +20,10 @@ src = ./Network/NetworkManage.cpp \
 		./configuration_tokenizer/src/LocationConfig.cpp \
 		./configuration_tokenizer/src/ServerConfig.cpp \
 		\
+		./HTTP/Parser.cpp \
+		./HTTP/HttpRequest.cpp \
+		./HTTP/ParserUtils.cpp \
+		\
 		main.cpp 
 		
 

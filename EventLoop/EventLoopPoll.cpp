@@ -44,6 +44,7 @@ void ElentLoop::acceptPoll()
             	&& (_fdsPoll[i].revents & (POLLERR | POLLHUP | POLLNVAL)))
             {
             	close(_fdsPoll[i].fd);
+            	_parsers.erase(_fdsPoll[i].fd);
             	_fdsPoll.erase(_fdsPoll.begin() + i);
             	i--;
             }
@@ -56,12 +57,14 @@ void ElentLoop::acceptConnectionWithPoll(int serverFd)
     int clientFd = accept(serverFd, NULL, NULL);
 	if (clientFd == -1)
 		throw std::runtime_error("Error accept");
+	_parsers[clientFd];
 	
 	// FD not blocking
 	int flags = fcntl(clientFd, F_GETFL, 0);
 	if (flags == -1 || fcntl(clientFd, F_SETFL, flags | O_NONBLOCK) == -1)
 	{
     	close(clientFd);
+		_parsers.erase(clientFd);
     	throw std::runtime_error("Error setting client non-blocking");
 	}
 
@@ -78,17 +81,10 @@ void ElentLoop::acceptConnectionWithPoll(int serverFd)
 
 void ElentLoop::readClientWithPoll(int clientFd)
 {
-    char buffer[4096];
+	ssize_t bytes = accionForRead(clientFd);
 
-    ssize_t bytes = recv(clientFd, buffer, sizeof(buffer), 0);
-
-    if (bytes > 0)
-    {
-        std::cout << "Client FD: " << clientFd << std::endl;
-        std::cout.write(buffer, bytes);
-        std::cout << std::endl;
-    }
-    else if (bytes == 0)
+	// case Errors
+    if (bytes == 0)
     {
         std::cout << "Client disconnected: " << clientFd << std::endl;
         close(clientFd);
@@ -103,7 +99,8 @@ void ElentLoop::readClientWithPoll(int clientFd)
             }
         }
     }
-    else if (errno != EAGAIN && errno != EWOULDBLOCK && errno != EINTR)
+    else if (bytes == -1 && errno != EAGAIN && errno != EWOULDBLOCK
+		&& errno != EINTR)
     {
         throw std::runtime_error("Error reading client");
     }
