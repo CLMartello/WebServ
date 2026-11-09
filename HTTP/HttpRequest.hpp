@@ -13,7 +13,7 @@ class HttpRequest {
 private:
     RequestLine _request;
     std::vector<Header> _headers;
-    std::string _uri;
+    std::string _path;
     std::string _query;
     std::string _body;
     bool _closeConnection;
@@ -28,6 +28,12 @@ public:
     void setBody(std::string body, size_t size);
     void setConnection();
     void printHttpRequestBody();
+
+    const std::string& getMethod() const;
+    const std::vector<Header>& getHeaders() const;
+    const std::string& getPath() const;
+    const std::string& getQuery() const;
+    const std::string& getBody() const;
 };
 
 #endif

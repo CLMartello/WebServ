@@ -30,12 +30,12 @@ void HttpRequest::setPathAndQuery()
 
     if (posQuery == std::string::npos)
     {
-        _uri = target;
+        _path = target;
         _query.clear();
     }
     else
     {
-        _uri = target.substr(0, posQuery);
+        _path = target.substr(0, posQuery);
         _query = target.substr(posQuery + 1);
     }
 }
@@ -55,12 +55,7 @@ void HttpRequest::setConnection()
 
 void HttpRequest::setRequest(std::string method, std::string target, std::string version)
 {
-    if (method == "GET")
-        _request._method = GET;
-    else if (method == "POST")
-        _request._method = POST;
-    else if (method == "DELETE")
-        _request._method = DELETE;
+    _request._method = method;
     _request._target = target;
     _request._httpVersion = version;
     setPathAndQuery();
@@ -90,7 +85,7 @@ void HttpRequest::printHttpRequestBody()
             std::cout << "This is the header value[" << i << "]: " << _headers[i].value << std::endl;
         }
     }
-    std::cout << "This is the URI: "<< _uri << std::endl;
+    std::cout << "This is the URI: "<< _path << std::endl;
     std::cout << "This is the query: "<< _query << std::endl;
     std::cout << "This is the body: "<< _body << std::endl;
     std::cout << "This is the connection (0 is open and 1 is close): " << _closeConnection << std::endl;
@@ -99,4 +94,29 @@ void HttpRequest::printHttpRequestBody()
 void HttpRequest::setBody(std::string body, size_t size)
 {
     _body.append(body, 0, size);
+}
+
+const std::string& HttpRequest::getMethod() const
+{
+    return (_request._method);
+}
+
+const std::vector<Header>& HttpRequest::getHeaders() const
+{
+    return (_headers);
+}
+
+const std::string& HttpRequest::getPath() const
+{
+    return (_path);
+}
+
+const std::string& HttpRequest::getQuery() const
+{
+    return (_query);
+}
+
+const std::string& HttpRequest::getBody() const
+{
+    return (_body);
 }
