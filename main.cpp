@@ -1,5 +1,4 @@
 #include "HTTP/HttpRequest.hpp"
-#include "HTTP/HttpTypes.hpp"
 #include "HTTP/Parser.hpp"
 #include <iostream>
 #include <fstream>

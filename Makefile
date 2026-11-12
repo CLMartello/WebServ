@@ -4,7 +4,7 @@ NAME = http
 
 CC = c++
 
-CFLAGS = -Wall -Wextra -Werror -std=c++98 -g
+CFLAGS = -Wall -Wextra -Werror -Wno-unused-variable -std=c++98 -g
 
 # Files #
 
