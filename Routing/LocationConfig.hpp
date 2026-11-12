@@ -21,6 +21,7 @@ public:
 		std::string, std::string>	_cgi;
 
 	LocationConfig() {}
+
 	~LocationConfig() {}
 };
 

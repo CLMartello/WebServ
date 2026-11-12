@@ -7,15 +7,7 @@
 
 # include <string>
 # include <vector>
-
-STATIC
-UPLOAD
-DELETE
-CGI
-REDIRECT
-AUTOINDEX
-ERROR
-
+# include <iostream>
 
 class Routing {
 private:
@@ -26,18 +18,21 @@ private:
     std::string _cgiInterpreter;
     std::string _scriptPath;
     int         _errorStatusCode;
-    size_t         _indexLocation;
 
-    bool matchPath(const std::string& path, const std::vector<LocationConfig>& location) const;
-    void defineAction(const std::string& method) const;
-    void defineRoute();
-    void handleRedirect(const HttpRequest& request)
+    size_t matchPath(const std::string& requestPath, const std::vector<LocationConfig>& location) const;
+    void routeErrorHandler(int errorNumber);
+    void defineAction(const std::string& method);
+    void handleRedirect(const HttpRequest& request, const LocationConfig& config);
+    void handleCGI(const HttpRequest& request);
+    bool defineCGI(std::map<std::string, std::string> cgiConfig);
 
+    void printRoutingObject();
 
 public:
     Routing();
     ~Routing();
 
+    void reset();
     void route(const HttpRequest& request, const std::vector<LocationConfig>& config);
 };
 

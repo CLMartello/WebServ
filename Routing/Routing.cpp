@@ -9,7 +9,7 @@
 
 
 Routing::Routing()
-    : _errorStatusCode(200);
+    : _errorStatusCode(200)
 {
 }
 
@@ -57,6 +57,7 @@ void Routing::routeErrorHandler(int errorNumber)
 {
     _errorStatusCode = errorNumber;
     _action = "ERROR";
+    printRoutingObject();
     //HttpResponse errorResponse;
     //errorResponse.setHttpErrorResponse(_result._errorStatusCode);
 }
@@ -73,19 +74,22 @@ void Routing::defineAction(const std::string& method)
     //routeToFilesystem.doSomething(this);
 }
 
-void Routing::handleRedirect(const HttpRequest& request)
+void Routing::handleRedirect(const HttpRequest& request, const LocationConfig& config)
 {
+    (void)*&request;
+    (void)*&config;
     //HttpResponse redirectResponse;
     //redirrectResponse.setHttpRedirectResponse(request, this);
 }
 
 void Routing::handleCGI(const HttpRequest& request)
 {
+    (void)*&request;
     //CGI routeToCgi;
     //routeToCgi.doSomething(request, this);
 }
 
-bool Routing::defineCGI(std::map<std::string, std::string>	cgiConfig)
+bool Routing::defineCGI(std::map<std::string, std::string> cgiConfig)
 {
     size_t posExtension = _requestPath.rfind(".");
     std::string extension = _requestPath.substr(posExtension, _requestPath.length());
@@ -100,6 +104,34 @@ bool Routing::defineCGI(std::map<std::string, std::string>	cgiConfig)
         return (true);
     }
     return (false);
+}
+
+void Routing::reset()
+{
+    _action.clear();
+    _routeRoot.clear();
+    _requestPath.clear();
+    _cgiExtension.clear();
+    _cgiInterpreter.clear();
+    _scriptPath.clear();
+    _errorStatusCode = 200;
+
+}
+
+void Routing::printRoutingObject()
+{
+    std::cout << "The error code is: " << _errorStatusCode << std::endl;
+    std::cout << std::endl;
+    std::cout << "The action is: " << _action << std::endl;
+    std::cout << "The route root is: " << _routeRoot << std::endl;
+    std::cout << "The request path is: " << _requestPath << std::endl;
+    std::cout << std::endl;
+    std::cout << "The CGI extension is: " << _cgiExtension << std::endl;
+    std::cout << "The CGI interpreter is: " << _cgiInterpreter << std::endl;
+    std::cout << "The script path is: " << _scriptPath << std::endl;
+    std::cout << std::endl;
+    std::cout << "--------------****--------------" << std::endl;
+    std::cout << std::endl;
 }
 
 void Routing::route(const HttpRequest& request, const std::vector<LocationConfig>& config)
@@ -117,7 +149,7 @@ void Routing::route(const HttpRequest& request, const std::vector<LocationConfig
     )
     {
        _action = "REDIRECT";
-        return (handleRedirect(request, _redirectCode, _redirectTarget));
+        return (handleRedirect(request, config[posConfig]));
     }
 
     std::string method = request.getMethod();
@@ -133,6 +165,7 @@ void Routing::route(const HttpRequest& request, const std::vector<LocationConfig
     }   
 
     defineAction(method);
+    printRoutingObject();
 }
 
 
