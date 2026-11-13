@@ -6,6 +6,7 @@
 # include "HttpRequest.hpp"
 # include "ParserUtils.hpp"
 # include "../Responses/HttpResponse.hpp"
+# include "../Routing/Routing.hpp"
 
 # include <string>
 # include <iostream>
