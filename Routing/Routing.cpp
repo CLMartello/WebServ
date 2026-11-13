@@ -1,12 +1,4 @@
-//403 access forbidden
-//404 not found
-//405 method not allowed
-//413 content too large ??
-//500 internal server error    RouteDecision route(const HttpRequest& request, const ServerConfig& config);
-
-
 #include "Routing.hpp"
-
 
 Routing::Routing()
     : _errorStatusCode(200)
@@ -53,40 +45,50 @@ static bool matchMethod(const std::string& requestMethod, const std::vector<std:
     return (false);
 }
 
-void Routing::routeErrorHandler(int errorNumber)
+void Routing::routeErrorHandler(int errorNumber, const HttpRequest& request)
 {
+    (void)*&request;
     _errorStatusCode = errorNumber;
     _action = "ERROR";
     printRoutingObject();
     //HttpResponse errorResponse;
-    //errorResponse.setHttpErrorResponse(_result._errorStatusCode);
+    //errorResponse.setRouteErrorResponse(request, this);
 }
 
-void Routing::defineAction(const std::string& method)
+void Routing::defineAction(const HttpRequest& request, const LocationConfig& config)
 {
+    (void)*&config;
+    std::string method = request.getMethod();
+
     if (method == "POST")
         _action = "UPLOAD";
     else if (method == "DELETE")
         _action = "DELETE";
     else if (method == "GET")
         _action = "STATIC";
+
     //Filesystem routeToFilesystem;
-    //routeToFilesystem.doSomething(this);
+    //routeToFilesystem.doSomething(request, locatioConfig, this);
 }
 
 void Routing::handleRedirect(const HttpRequest& request, const LocationConfig& config)
 {
     (void)*&request;
     (void)*&config;
+    _action = "REDIRECT";
+    printRoutingObject();
     //HttpResponse redirectResponse;
-    //redirrectResponse.setHttpRedirectResponse(request, this);
+    //redirrectResponse.setHttpRedirectResponse(request, locationConfig, this);
 }
 
-void Routing::handleCGI(const HttpRequest& request)
+void Routing::handleCGI(const HttpRequest& request, const LocationConfig& config)
 {
     (void)*&request;
+    (void)*&config;
+    _action = "CGI";
+    printRoutingObject();
     //CGI routeToCgi;
-    //routeToCgi.doSomething(request, this);
+    //routeToCgi.doSomething(request, locationConfig, this);
 }
 
 bool Routing::defineCGI(std::map<std::string, std::string> cgiConfig)
@@ -98,11 +100,7 @@ bool Routing::defineCGI(std::map<std::string, std::string> cgiConfig)
     it = cgiConfig.find(extension);
 
     if (it != cgiConfig.end())
-    {
-        _cgiExtension = extension;
-        _cgiInterpreter = it->second;
         return (true);
-    }
     return (false);
 }
 
@@ -111,11 +109,7 @@ void Routing::reset()
     _action.clear();
     _routeRoot.clear();
     _requestPath.clear();
-    _cgiExtension.clear();
-    _cgiInterpreter.clear();
-    _scriptPath.clear();
     _errorStatusCode = 200;
-
 }
 
 void Routing::printRoutingObject()
@@ -125,10 +119,6 @@ void Routing::printRoutingObject()
     std::cout << "The action is: " << _action << std::endl;
     std::cout << "The route root is: " << _routeRoot << std::endl;
     std::cout << "The request path is: " << _requestPath << std::endl;
-    std::cout << std::endl;
-    std::cout << "The CGI extension is: " << _cgiExtension << std::endl;
-    std::cout << "The CGI interpreter is: " << _cgiInterpreter << std::endl;
-    std::cout << "The script path is: " << _scriptPath << std::endl;
     std::cout << std::endl;
     std::cout << "--------------****--------------" << std::endl;
     std::cout << std::endl;
@@ -140,31 +130,24 @@ void Routing::route(const HttpRequest& request, const std::vector<LocationConfig
     size_t posConfig = matchPath(_requestPath, config);
     
     if (posConfig == std::string::npos)
-        return (routeErrorHandler(404));
+        return (routeErrorHandler(404, request));
     
     _routeRoot = config[posConfig]._root;
 
     if (config[posConfig]._redirectCode != 0 &&
         !config[posConfig]._redirectTarget.empty()
     )
-    {
-       _action = "REDIRECT";
         return (handleRedirect(request, config[posConfig]));
-    }
 
     std::string method = request.getMethod();
     if (!matchMethod(method, config[posConfig]._methods))
-        return (routeErrorHandler(405));
+        return (routeErrorHandler(405, request));
 
     if (_requestPath.rfind(".") != std::string::npos && 
         defineCGI(config[posConfig]._cgi))
-    {
-        _scriptPath.append(config[posConfig]._root + _requestPath);
-        _action = "CGI";
-        return (handleCGI(request));
-    }   
+        return (handleCGI(request, config[posConfig]));
 
-    defineAction(method);
+    defineAction(request, config[posConfig]);
     printRoutingObject();
 }
 
