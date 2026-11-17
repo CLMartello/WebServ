@@ -47,12 +47,13 @@ static bool matchMethod(const std::string& requestMethod, const std::vector<std:
 
 void Routing::routeErrorHandler(int errorNumber, const HttpRequest& request)
 {
-    (void)*&request;
+    HttpResponse errorResponse;
+
     _errorStatusCode = errorNumber;
     _action = "ERROR";
-    printRoutingObject();
-    //HttpResponse errorResponse;
-    //errorResponse.setRouteErrorResponse(request, this);
+    //printRoutingObject();
+
+    errorResponse.setHttpErrorResponse(errorNumber, request);
 }
 
 void Routing::defineAction(const HttpRequest& request, const LocationConfig& config)

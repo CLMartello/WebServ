@@ -3,6 +3,7 @@
 #define ROUTING_HPP
 
 # include "../HTTP/HttpRequest.hpp"
+# include "../Responses/HttpResponse.hpp"
 # include "LocationConfig.hpp"
 
 # include <string>

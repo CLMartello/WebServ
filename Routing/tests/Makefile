@@ -10,7 +10,16 @@ CFLAGS = -Wall -Wextra -Werror -Wno-unused-variable -std=c++98 -g
 
 OBJS_DIR := objs
 
-CPPFILES = main.cpp ../Routing.cpp ../../HTTP/HttpRequest.cpp ../../HTTP/ParserUtils.cpp
+CPPFILES := main.cpp \
+            Routing.cpp \
+            HttpRequest.cpp \
+            ParserUtils.cpp \
+            HttpResponse.cpp
+
+VPATH := .:..:../../HTTP:../../Responses
+
+OBJS := $(addprefix $(OBJS_DIR)/, $(CPPFILES:.cpp=.o))
+DEPS := $(OBJS:.o=.d)
 
 OBJS = $(CPPFILES:%.cpp=$(OBJS_DIR)/%.o)
 
