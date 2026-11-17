@@ -4,6 +4,8 @@
 
 # include "../HTTP/HttpTypes.hpp"
 # include "../HTTP/HttpRequest.hpp"
+# include "../HTTP/HttpTypes.hpp"
+# include "../HTTP/ParserUtils.hpp"
 
 # include <string>
 # include <iostream>
@@ -12,12 +14,15 @@
 
 class HttpResponse {
 private:
-    std::string _statusLine;
+    std::string         _httpVersion;
+    int                 _errorStatusCode;
+    std::string         _statusLineMessage;
     std::vector<Header> _headers;
-    std::string _body;
+    std::string         _body;
+    std::string         _finalResponse;
 
 
-
+    void createFinalResponse();
     void printHttpResponse();
 
 public:
@@ -25,8 +30,11 @@ public:
     HttpResponse();
     ~HttpResponse();
 
-    void setHttpErrorResponse(int errorNumber);
-    //void setHttpResponse(HttpRequest request);
+    void setHttpErrorResponse(int errorNumber, const HttpRequest& request);
+    void setHttpResponse(const HttpRequest& request);
+    void setHttpRedirectResponse(const HttpRequest& request, const LocationConfig& config, const Routing& routing);
+
+    const std::string getFinalResponse() const;
 
 };
 
