@@ -57,7 +57,6 @@ ParseResult Parser::parse(const char* bytes, std::size_t size)
 
         _result._parsingStatus = ERROR;
         errorResponse.setHttpErrorResponse(_result._errorStatusCode, _httpRequest);
-        //printParserError();
     }
 
     return (_result);

@@ -51,7 +51,6 @@ void Routing::routeErrorHandler(int errorNumber, const HttpRequest& request)
 
     _errorStatusCode = errorNumber;
     _action = "ERROR";
-    //printRoutingObject();
 
     errorResponse.setHttpErrorResponse(errorNumber, request);
 }

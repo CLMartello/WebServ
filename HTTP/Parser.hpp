@@ -50,10 +50,6 @@ private:
     bool _hasContentLength;
     bool _isChunked;
 
-    //definir isso
-    //size_t headerSize;
-    //size_t headerCount;
-
     void errorHandler(int errorNumber);
     bool isValidHeaderNameAndValue(const std::string& name, std::string& value);
     bool extractLine(std::string& line);
