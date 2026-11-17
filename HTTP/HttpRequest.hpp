@@ -34,6 +34,7 @@ public:
     const std::string& getPath() const;
     const std::string& getQuery() const;
     const std::string& getBody() const;
+    bool getCloseConnection() const;
 };
 
 #endif

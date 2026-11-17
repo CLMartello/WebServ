@@ -10,9 +10,16 @@ CFLAGS = -Wall -Wextra -Werror -Wno-unused-variable -std=c++98 -g
 
 OBJS_DIR := objs
 
-CPPFILES = main.cpp ../Parser.cpp ../HttpRequest.cpp ../ParserUtils.cpp ../../Responses/HttpResponse.cpp
+CPPFILES := main.cpp \
+            Parser.cpp \
+            HttpRequest.cpp \
+            ParserUtils.cpp \
+            HttpResponse.cpp
 
-OBJS = $(CPPFILES:%.cpp=$(OBJS_DIR)/%.o)
+VPATH := .:..:../../Responses
+
+OBJS := $(addprefix $(OBJS_DIR)/, $(CPPFILES:.cpp=.o))
+DEPS := $(OBJS:.o=.d)
 
 # Configuration #
 

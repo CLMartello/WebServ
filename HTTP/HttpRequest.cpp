@@ -1,5 +1,3 @@
-//CRFL = carriage rturn line feed, \r\n
-
 #include "HttpRequest.hpp"
 #include <iostream>
 
@@ -119,4 +117,9 @@ const std::string& HttpRequest::getQuery() const
 const std::string& HttpRequest::getBody() const
 {
     return (_body);
+}
+
+bool HttpRequest::getCloseConnection() const
+{
+    return (_closeConnection);
 }

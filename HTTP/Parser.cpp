@@ -49,14 +49,15 @@ ParseResult Parser::parse(const char* bytes, std::size_t size)
         _result._parsingStatus = COMPLETE;
         _httpRequest.printHttpRequestBody();
         //Routing routeRequest;
-        //routeRequest.route(_httpRequest);
+        //routeRequest.route(_httpRequest, config.getConfig());
     }
     if (_state == FAILED)
     {
+        HttpResponse errorResponse;
+
         _result._parsingStatus = ERROR;
-        printParserError();
-        //HttpResponse errorResponse;
-        //errorResponse.setHttpErrorResponse(_result._errorStatusCode);
+        errorResponse.setHttpErrorResponse(_result._errorStatusCode, _httpRequest);
+        //printParserError();
     }
 
     return (_result);
@@ -71,13 +72,13 @@ void Parser::errorHandler(int errorNumber)
 
 bool Parser::extractLine(std::string& line)
 {
-    size_t posCRFL = _incompleteBuffer.find(CRFL);
+    size_t posCRLF = _incompleteBuffer.find(CRLF);
 
-    if (posCRFL == std::string::npos)
+    if (posCRLF == std::string::npos)
         return (false);
 
-    line = _incompleteBuffer.substr(0, posCRFL);
-    _incompleteBuffer.erase(0, posCRFL + 2);
+    line = _incompleteBuffer.substr(0, posCRLF);
+    _incompleteBuffer.erase(0, posCRLF + 2);
     
     return (true);
 }
@@ -245,7 +246,7 @@ bool Parser::parseChunkSize()
 
     if (_currentChunkSize == 0)
     {
-        if (strCmpCaseInsensitive(_incompleteBuffer.substr(0, 2), CRFL))
+        if (strCmpCaseInsensitive(_incompleteBuffer.substr(0, 2), CRLF))
         {
             _incompleteBuffer.erase(0, 2);
             _state = FINISHED;
@@ -264,7 +265,7 @@ bool Parser::parseChunkBody()
     _httpRequest.setBody(_incompleteBuffer, _currentChunkSize);
     _incompleteBuffer.erase(0, _currentChunkSize);
 
-    if (!strCmpCaseInsensitive(_incompleteBuffer.substr(0, 2), CRFL))
+    if (!strCmpCaseInsensitive(_incompleteBuffer.substr(0, 2), CRLF))
         return (errorHandler(400), false);
     else
         _incompleteBuffer.erase(0, 2);
