@@ -26,7 +26,7 @@ private:
     void handleCGI(const HttpRequest& request, const LocationConfig& config);
     bool defineCGI(std::map<std::string, std::string> cgiConfig);
 
-    void printRoutingObject();
+    //void printRoutingObject();
 
 public:
     Routing();

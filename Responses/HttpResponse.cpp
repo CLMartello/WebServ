@@ -21,6 +21,11 @@ static std::string intToString(int number)
     return (ss.str());
 }
 
+void Routing::handleMethodsAllowed()
+{
+
+}
+
 void HttpResponse::setHttpErrorResponse(int errorNumber, const HttpRequest& request)
 {
     Header header;
@@ -30,7 +35,10 @@ void HttpResponse::setHttpErrorResponse(int errorNumber, const HttpRequest& requ
     else if (errorNumber == 404)
         _statusLineMessage = "Not Found";
     else if (errorNumber == 405)
+    {
+        handleMethodsAllowed();
         _statusLineMessage = "Method Not Allowed";
+    }
     else if (errorNumber == 413)
         _statusLineMessage = "Content Too Large";
     else if (errorNumber == 501)
@@ -68,20 +76,33 @@ void HttpResponse::setHttpRedirectResponse(const HttpRequest& request, const Loc
     (void)*&routing;
 }
 
-
-void HttpResponse::setHttpResponse(const HttpRequest& request)
+void HttpRequest::setHeader(std::string name, std::string value)
 {
     Header header;
 
-    header.name = "Content-Length";
-    header.value = intToString(_body.length());
+    header.name = name;
+    header.value = value;
+
     _headers.push_back(header);
+}
+
+void HttpResponse::setHttpResponse(const HttpRequest& request)
+{
+    //Header header;
+
+    //header.name = "Content-Length";
+    //header.value = intToString(_body.length());
+    //_headers.push_back(header);
+
+    setHeader("Content-Length", intToString(_body.length()));
 
     if (request.getCloseConnection())
     {
-        header.name = "Connection";
-        header.value = "close";
-        _headers.push_back(header);
+        //header.name = "Connection";
+        //header.value = "close";
+        //_headers.push_back(header);
+
+        setHeader("Connection", "close");
     }
 
     createFinalResponse();

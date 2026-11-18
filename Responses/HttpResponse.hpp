@@ -38,6 +38,8 @@ public:
     void setHttpResponse(const HttpRequest& request);
     void setHttpRedirectResponse(const HttpRequest& request, const LocationConfig& config, const Routing& routing);
 
+    void setHeader(std::string name, std::string value);
+
     const std::string getFinalResponse() const;
 
 };
