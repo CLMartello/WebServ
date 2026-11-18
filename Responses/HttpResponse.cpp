@@ -75,6 +75,7 @@ void HttpResponse::setHttpRedirectResponse(const HttpRequest& request, const Loc
 
 void HttpResponse::setHttpResponse(const HttpRequest& request)
 {
+    //consider _body was provided by Filesystem or CGI
     setHeader("Content-Length", intToString(_body.length()));
 
     if (request.getCloseConnection())
