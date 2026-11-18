@@ -63,7 +63,9 @@ void HttpResponse::setHttpErrorResponse(int errorNumber, const HttpRequest& requ
 
 void HttpResponse::setHttpRedirectResponse(const HttpRequest& request, const LocationConfig& config, const Routing& routing)
 {
-
+    (void)*&request;
+    (void)*&config;
+    (void)*&routing;
 }
 
 

@@ -10,6 +10,8 @@
 # include <vector>
 # include <iostream>
 
+class HttpResponse;
+
 class Routing {
 private:
     std::string _action;

@@ -70,24 +70,24 @@ void HttpRequest::setHeader(std::string name, std::string value)
     setConnection();
 }
 
-void HttpRequest::printHttpRequestBody()
-{
-    std::cout << "This is the method: "<< _request._method << std::endl;
-    std::cout << "This is the target: "<< _request._target << std::endl;
-    std::cout << "This is the version: "<< _request._httpVersion << std::endl;
-    if (_headers.size() > 0)
-    {
-        for (size_t i = 0; i < _headers.size(); i++)
-        {
-            std::cout << "This is the header name[" << i << "]: " << _headers[i].name << std::endl;
-            std::cout << "This is the header value[" << i << "]: " << _headers[i].value << std::endl;
-        }
-    }
-    std::cout << "This is the URI: "<< _path << std::endl;
-    std::cout << "This is the query: "<< _query << std::endl;
-    std::cout << "This is the body: "<< _body << std::endl;
-    std::cout << "This is the connection (0 is open and 1 is close): " << _closeConnection << std::endl;
-}
+// void HttpRequest::printHttpRequestBody()
+// {
+//     std::cout << "This is the method: "<< _request._method << std::endl;
+//     std::cout << "This is the target: "<< _request._target << std::endl;
+//     std::cout << "This is the version: "<< _request._httpVersion << std::endl;
+//     if (_headers.size() > 0)
+//     {
+//         for (size_t i = 0; i < _headers.size(); i++)
+//         {
+//             std::cout << "This is the header name[" << i << "]: " << _headers[i].name << std::endl;
+//             std::cout << "This is the header value[" << i << "]: " << _headers[i].value << std::endl;
+//         }
+//     }
+//     std::cout << "This is the URI: "<< _path << std::endl;
+//     std::cout << "This is the query: "<< _query << std::endl;
+//     std::cout << "This is the body: "<< _body << std::endl;
+//     std::cout << "This is the connection (0 is open and 1 is close): " << _closeConnection << std::endl;
+// }
 
 void HttpRequest::setBody(std::string body, size_t size)
 {
