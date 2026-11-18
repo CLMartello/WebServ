@@ -45,19 +45,6 @@ static bool matchMethod(const std::string& requestMethod, const std::vector<std:
     return (false);
 }
 
-static void build405rResponse(const std::vector<std::string>& locationMethods, HttpResponse& errorResponse)
-{
-    std::string value;
-
-    for (size_t i = 0; i < locationMethods.size(); i++)
-    {
-        header.name.append(locationMethods[i]);
-        if (i < locationMethods -1)
-            header.name.append(", ");
-    }
-    errorResponse.setHeader("Allow", value);
-}
-
 void Routing::routeErrorHandler(int errorNumber, const HttpRequest& request, const std::vector<std::string>& locationMethods)
 {
     HttpResponse errorResponse;
@@ -71,9 +58,9 @@ void Routing::routeErrorHandler(int errorNumber, const HttpRequest& request, con
 
         for (size_t i = 0; i < locationMethods.size(); i++)
         {
-            value.append(locationMethods[i]);
-            if (i < (locationMethods -1))
-               value.append(", ");
+            if (i != 0)
+                value.append(", ");
+            value.append(locationMethods[i]);               
         }
         errorResponse.setHeader("Allow", value);
     }
@@ -102,7 +89,7 @@ void Routing::handleRedirect(const HttpRequest& request, const LocationConfig& c
     (void)*&request;
     (void)*&config;
     _action = "REDIRECT";
-    printRoutingObject();
+    //printRoutingObject();
     //HttpResponse redirectResponse;
     //redirrectResponse.setHttpRedirectResponse(request, locationConfig, this);
 }
@@ -112,7 +99,7 @@ void Routing::handleCGI(const HttpRequest& request, const LocationConfig& config
     (void)*&request;
     (void)*&config;
     _action = "CGI";
-    printRoutingObject();
+    //printRoutingObject();
     //CGI routeToCgi;
     //routeToCgi.doSomething(request, locationConfig, this);
 }
@@ -156,7 +143,7 @@ void Routing::route(const HttpRequest& request, const std::vector<LocationConfig
     size_t posConfig = matchPath(_requestPath, config);
     
     if (posConfig == std::string::npos)
-        return (routeErrorHandler(404, request, void));
+        return (routeErrorHandler(404, request, std::vector<std::string>()));
     
     _routeRoot = config[posConfig]._root;
 
@@ -174,7 +161,7 @@ void Routing::route(const HttpRequest& request, const std::vector<LocationConfig
         return (handleCGI(request, config[posConfig]));
 
     defineAction(request, config[posConfig]);
-    printRoutingObject();
+    //printRoutingObject();
 }
 
 

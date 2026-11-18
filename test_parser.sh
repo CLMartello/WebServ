@@ -59,8 +59,8 @@ run_test 7 "Missing target" "400" \
 run_test 8 "Invalid HTTP version" "505" \
 'GET / HTTP/2.0\r\nHost: localhost\r\n\r\n'
 
-run_test 9 "Unsupported method PUT" "501" \
-'PUT /upload HTTP/1.1\r\nHost: localhost\r\n\r\n'
+run_test 9 "Unsupported method GET" "501" \
+'GET /upload HTTP/1.1\r\nHost: localhost\r\n\r\n'
 
 run_test 10 "Invalid request line" "400" \
 'INVALID\r\nHost: localhost\r\n\r\n'

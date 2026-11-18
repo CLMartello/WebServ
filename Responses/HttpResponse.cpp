@@ -21,11 +21,6 @@ static std::string intToString(int number)
     return (ss.str());
 }
 
-void Routing::handleMethodsAllowed()
-{
-
-}
-
 void HttpResponse::setHttpErrorResponse(int errorNumber, const HttpRequest& request)
 {
     Header header;
@@ -35,10 +30,7 @@ void HttpResponse::setHttpErrorResponse(int errorNumber, const HttpRequest& requ
     else if (errorNumber == 404)
         _statusLineMessage = "Not Found";
     else if (errorNumber == 405)
-    {
-        handleMethodsAllowed();
         _statusLineMessage = "Method Not Allowed";
-    }
     else if (errorNumber == 413)
         _statusLineMessage = "Content Too Large";
     else if (errorNumber == 501)
@@ -76,7 +68,7 @@ void HttpResponse::setHttpRedirectResponse(const HttpRequest& request, const Loc
     (void)*&routing;
 }
 
-void HttpRequest::setHeader(std::string name, std::string value)
+void HttpResponse::setHeader(std::string name, std::string value)
 {
     Header header;
 

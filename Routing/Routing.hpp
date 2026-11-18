@@ -20,7 +20,7 @@ private:
     int         _errorStatusCode;
 
     size_t matchPath(const std::string& requestPath, const std::vector<LocationConfig>& location) const;
-    void routeErrorHandler(int errorNumber, const HttpRequest& request);
+    void routeErrorHandler(int errorNumber, const HttpRequest& request, const std::vector<std::string>& locationMethods);
     void defineAction(const HttpRequest& request, const LocationConfig& config);
     void handleRedirect(const HttpRequest& request, const LocationConfig& config);
     void handleCGI(const HttpRequest& request, const LocationConfig& config);
