@@ -86,12 +86,12 @@ void Routing::defineAction(const HttpRequest& request, const LocationConfig& con
 
 void Routing::handleRedirect(const HttpRequest& request, const LocationConfig& config)
 {
-    (void)*&request;
-    (void)*&config;
-    _action = "REDIRECT";
+    _action = "REDIRECT"; // not necessary at all
     //printRoutingObject();
-    //HttpResponse redirectResponse;
-    //redirrectResponse.setHttpRedirectResponse(request, locationConfig, this);
+
+    routingReset();
+    HttpResponse redirectResponse;
+    redirectResponse.setHttpRedirectResponse(request, config);
 }
 
 void Routing::handleCGI(const HttpRequest& request, const LocationConfig& config)
@@ -117,7 +117,7 @@ bool Routing::defineCGI(std::map<std::string, std::string> cgiConfig)
     return (false);
 }
 
-void Routing::reset()
+void Routing::routingReset()
 {
     _action.clear();
     _routeRoot.clear();

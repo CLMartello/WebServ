@@ -21,10 +21,18 @@ static std::string intToString(int number)
     return (ss.str());
 }
 
-void HttpResponse::setHttpErrorResponse(int errorNumber, const HttpRequest& request)
+void HttpResponse::setHeader(std::string name, std::string value)
 {
     Header header;
-    
+
+    header.name = name;
+    header.value = value;
+
+    _headers.push_back(header);
+}
+
+void HttpResponse::setHttpErrorResponse(int errorNumber, const HttpRequest& request)
+{
     if (errorNumber == 400)
         _statusLineMessage = "Bad Request";
     else if (errorNumber == 404)
@@ -41,61 +49,36 @@ void HttpResponse::setHttpErrorResponse(int errorNumber, const HttpRequest& requ
     _errorStatusCode = errorNumber;
     _body.append(intToString(_errorStatusCode) + " " + _statusLineMessage);
 
-    header.name = "Content-Type";
-    header.value = "text/plain; charset=utf-8";
-    _headers.push_back(header);
-
-    header.name = "Content-Length";
-    header.value = intToString(_body.length());
-    _headers.push_back(header);
+    setHeader("Content-Type", "text/plain; charset=utf-8");
+    setHeader("Content-Length", intToString(_body.length()));
 
     if (request.getCloseConnection())
-    {
-        header.name = "Connection";
-        header.value = "close";
-        _headers.push_back(header);
-    }
+        setHeader("Connection", "close");
 
     createFinalResponse();
     printHttpResponse();
 }
 
 
-void HttpResponse::setHttpRedirectResponse(const HttpRequest& request, const LocationConfig& config, const Routing& routing)
+void HttpResponse::setHttpRedirectResponse(const HttpRequest& request, const LocationConfig& config)
 {
-    (void)*&request;
-    (void)*&config;
-    (void)*&routing;
-}
+    _errorStatusCode = config._redirectCode;
+    setHeader("Location", config._redirectTarget);
+    setHeader("Content-Length", "0");
 
-void HttpResponse::setHeader(std::string name, std::string value)
-{
-    Header header;
+    if (request.getCloseConnection())
+        setHeader("Connection", "close");
 
-    header.name = name;
-    header.value = value;
-
-    _headers.push_back(header);
+    createFinalResponse();
+    printHttpResponse();
 }
 
 void HttpResponse::setHttpResponse(const HttpRequest& request)
 {
-    //Header header;
-
-    //header.name = "Content-Length";
-    //header.value = intToString(_body.length());
-    //_headers.push_back(header);
-
     setHeader("Content-Length", intToString(_body.length()));
 
     if (request.getCloseConnection())
-    {
-        //header.name = "Connection";
-        //header.value = "close";
-        //_headers.push_back(header);
-
         setHeader("Connection", "close");
-    }
 
     createFinalResponse();
     printHttpResponse();

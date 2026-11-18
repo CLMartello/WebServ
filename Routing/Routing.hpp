@@ -13,6 +13,12 @@
 class HttpResponse;
 
 class Routing {
+public:
+    Routing();
+    ~Routing();
+
+    void route(const HttpRequest& request, const std::vector<LocationConfig>& config);
+
 private:
     std::string _action;
     std::string _routeRoot;
@@ -26,14 +32,10 @@ private:
     void handleCGI(const HttpRequest& request, const LocationConfig& config);
     bool defineCGI(std::map<std::string, std::string> cgiConfig);
 
+    void routingReset();
     //void printRoutingObject();
 
-public:
-    Routing();
-    ~Routing();
 
-    void reset();
-    void route(const HttpRequest& request, const std::vector<LocationConfig>& config);
 };
 
 #endif

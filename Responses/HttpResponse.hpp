@@ -36,7 +36,7 @@ public:
 
     void setHttpErrorResponse(int errorNumber, const HttpRequest& request);
     void setHttpResponse(const HttpRequest& request);
-    void setHttpRedirectResponse(const HttpRequest& request, const LocationConfig& config, const Routing& routing);
+    void setHttpRedirectResponse(const HttpRequest& request, const LocationConfig& config);
 
     void setHeader(std::string name, std::string value);
 
