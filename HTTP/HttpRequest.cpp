@@ -123,3 +123,15 @@ bool HttpRequest::getCloseConnection() const
 {
     return (_closeConnection);
 }
+
+void HttpRequest::resetHttpRequest()
+{
+    _request._method.clear();
+    _request._target.clear();
+    _request._httpVersion.clear();
+    _headers.clear();
+    _path.clear();
+    _query.clear();
+    _body.clear();
+    _closeConnection = false;
+}

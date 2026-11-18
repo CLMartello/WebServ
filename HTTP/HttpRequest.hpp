@@ -27,7 +27,7 @@ public:
     void setPathAndQuery();
     void setBody(std::string body, size_t size);
     void setConnection();
-    void printHttpRequestBody();
+    //void printHttpRequestBody();
 
     const std::string& getMethod() const;
     const std::vector<Header>& getHeaders() const;
@@ -35,6 +35,8 @@ public:
     const std::string& getQuery() const;
     const std::string& getBody() const;
     bool getCloseConnection() const;
+
+    void resetHttpRequest();
 };
 
 #endif

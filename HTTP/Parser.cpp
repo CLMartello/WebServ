@@ -5,7 +5,7 @@ Parser::Parser()
         _contentLength(0),
         _bodyBytesReceived(0),
         _currentChunkSize(0),
-        _maximumBodySize(1024 * 1024),
+        _maximumBodySize(1024 * 1024), //need to be get from config object
         _hasHost(false),
         _hasContentLength(false),
         _isChunked(false)   
@@ -13,12 +13,6 @@ Parser::Parser()
 }
 
 Parser::~Parser() {}
-
-void Parser::printParserError()
-{
-    std::cout << "The error is: "<< _result._errorStatusCode << std::endl;
-    _httpRequest.printHttpRequestBody();
-}
 
 ParseResult Parser::parse(const char* bytes, std::size_t size)
 {
@@ -46,17 +40,22 @@ ParseResult Parser::parse(const char* bytes, std::size_t size)
     }
     if (_state == FINISHED)
     {
+        HttpRequest currentRequest;
+
         _result._parsingStatus = COMPLETE;
-        _httpRequest.printHttpRequestBody();
+        //_httpRequest.printHttpRequestBody();
+        currentRequest = getHttpRequest();
         //Routing routeRequest;
-        //routeRequest.route(_httpRequest, config.getConfig());
+        //routeRequest.route(currentRequest, config.getConfig());
     }
     if (_state == FAILED)
     {
+        HttpRequest currentRequest;
         HttpResponse errorResponse;
 
         _result._parsingStatus = ERROR;
-        errorResponse.setHttpErrorResponse(_result._errorStatusCode, _httpRequest);
+        currentRequest = getHttpRequest();
+        errorResponse.setHttpErrorResponse(_result._errorStatusCode, currentRequest);
     }
 
     return (_result);
@@ -294,4 +293,17 @@ bool Parser::parseTrailers()
     }
 
     return (true);
+}
+
+const HttpRequest Parser::getHttpRequest() const
+{
+    return (_httpRequest);
+}
+
+void Parser::resetParser()
+{
+    _httpRequest.resetHttpRequest();
+    _result._parsingStatus = INCOMPLETE;
+    _result._errorStatusCode = 0;
+    _state = REQUEST_LINE;
 }

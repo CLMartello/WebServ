@@ -32,7 +32,6 @@ public:
     ~Parser();
 
     ParseResult parse(const char* bytes, std::size_t size);
-    void printParserError();
 
 private:
     HttpRequest _httpRequest;
@@ -59,7 +58,10 @@ private:
     bool parseFixedBody();
     bool parseChunkBody();
     bool parseChunkSize();
-    bool parseTrailers(); 
+    bool parseTrailers();
+
+    const HttpRequest getHttpRequest() const;
+    void resetParser();
 
 };
 
