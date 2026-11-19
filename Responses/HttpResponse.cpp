@@ -31,6 +31,11 @@ void HttpResponse::setHeader(std::string name, std::string value)
     _headers.push_back(header);
 }
 
+void HttpResponse::setBody(std::string body)
+{
+    _body.append(body);
+}
+
 void HttpResponse::setHttpErrorResponse(int errorNumber, const HttpRequest& request)
 {
     if (errorNumber == 400)
@@ -56,9 +61,7 @@ void HttpResponse::setHttpErrorResponse(int errorNumber, const HttpRequest& requ
         setHeader("Connection", "close");
 
     createFinalResponse();
-    printHttpResponse();
 }
-
 
 void HttpResponse::setHttpRedirectResponse(const HttpRequest& request, const LocationConfig& config)
 {
@@ -70,19 +73,41 @@ void HttpResponse::setHttpRedirectResponse(const HttpRequest& request, const Loc
         setHeader("Connection", "close");
 
     createFinalResponse();
-    printHttpResponse();
 }
 
-void HttpResponse::setHttpResponse(const HttpRequest& request)
+// void HttpResponse::setHttpUploadResponse(const HttpRequest& request)
+// {
+//     _errorStatusCode = 201;
+//     _statusLineMessage = "Created";
+//     //Content-Type: text/plain
+//     //Content-Length: 17
+//     //Location: /uploads/file.txt
+//     setHeader("Content-Length", intToString(_body.length()));
+
+//     if (request.getCloseConnection())
+//         setHeader("Connection", "close");
+
+//     createFinalResponse();
+// }
+
+void HttpResponse::setHttpStaticResponse(int statusCode, std::string contentType, std::string body, const HttpRequest& request)
 {
-    //consider _body was provided by Filesystem or CGI
-    setHeader("Content-Length", intToString(_body.length()));
+    _errorStatusCode = statusCode;
+    if (_errorStatusCode == 204)
+        _statusLineMessage = "No Content";
+    // else if (_errorStatusCode == 201)
+    //     _statusLineMessage = "Created";
+    else
+    {
+        setHeader("Content-Type", contentType);
+        setBody(body);
+        setHeader("Content-Length", intToString(_body.length()));
+    }
 
     if (request.getCloseConnection())
         setHeader("Connection", "close");
 
     createFinalResponse();
-    printHttpResponse();
 }
 
 void HttpResponse::createFinalResponse()
@@ -95,6 +120,7 @@ void HttpResponse::createFinalResponse()
         _finalResponse.append(_headers[i].name + ": " + _headers[i].value + CRLF);
     }
     _finalResponse.append(CRLF + _body);
+    printHttpResponse();
 }
 
 const std::string HttpResponse::getFinalResponse() const

@@ -35,10 +35,11 @@ public:
     ~HttpResponse();
 
     void setHttpErrorResponse(int errorNumber, const HttpRequest& request);
-    void setHttpResponse(const HttpRequest& request);
+    void setHttpStaticResponse(int statusCode, std::string contentType, std::string body, const HttpRequest& request);
     void setHttpRedirectResponse(const HttpRequest& request, const LocationConfig& config);
 
     void setHeader(std::string name, std::string value);
+    void setBody(std::string body);
 
     const std::string getFinalResponse() const;
 
