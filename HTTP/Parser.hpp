@@ -6,6 +6,7 @@
 # include "HttpRequest.hpp"
 # include "ParserUtils.hpp"
 # include "../Responses/HttpResponse.hpp"
+# include "../Routing/Routing.hpp"
 
 # include <string>
 # include <iostream>
@@ -31,7 +32,6 @@ public:
     ~Parser();
 
     ParseResult parse(const char* bytes, std::size_t size);
-    void printParserError();
 
 private:
     HttpRequest _httpRequest;
@@ -49,10 +49,6 @@ private:
     bool _hasContentLength;
     bool _isChunked;
 
-    //definir isso
-    //size_t headerSize;
-    //size_t headerCount;
-
     void errorHandler(int errorNumber);
     bool isValidHeaderNameAndValue(const std::string& name, std::string& value);
     bool extractLine(std::string& line);
@@ -62,7 +58,10 @@ private:
     bool parseFixedBody();
     bool parseChunkBody();
     bool parseChunkSize();
-    bool parseTrailers(); 
+    bool parseTrailers();
+
+    const HttpRequest getHttpRequest() const;
+    void resetParser();
 
 };
 

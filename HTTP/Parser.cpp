@@ -5,7 +5,7 @@ Parser::Parser()
         _contentLength(0),
         _bodyBytesReceived(0),
         _currentChunkSize(0),
-        _maximumBodySize(1024 * 1024),
+        _maximumBodySize(1024 * 1024), //need to be get from config object
         _hasHost(false),
         _hasContentLength(false),
         _isChunked(false)   
@@ -13,12 +13,6 @@ Parser::Parser()
 }
 
 Parser::~Parser() {}
-
-void Parser::printParserError()
-{
-    std::cout << "The error is: "<< _result._errorStatusCode << std::endl;
-    _httpRequest.printHttpRequestBody();
-}
 
 ParseResult Parser::parse(const char* bytes, std::size_t size)
 {
@@ -46,18 +40,22 @@ ParseResult Parser::parse(const char* bytes, std::size_t size)
     }
     if (_state == FINISHED)
     {
+        HttpRequest currentRequest;
+
         _result._parsingStatus = COMPLETE;
-        _httpRequest.printHttpRequestBody();
-        //send HttpRequest to Routing
-        //Routing request;
-        //request.routingHttpRequest(_httpRequest);
+        //_httpRequest.printHttpRequestBody();
+        currentRequest = getHttpRequest();
+        //Routing routeRequest;
+        //routeRequest.route(currentRequest, config.getConfig());
     }
     if (_state == FAILED)
     {
+        HttpRequest currentRequest;
+        HttpResponse errorResponse;
+
         _result._parsingStatus = ERROR;
-        printParserError();
-        //HttpResponse errorResponse;
-        //errorResponse.setHttpErrorResponse(_result._errorStatusCode);
+        currentRequest = getHttpRequest();
+        errorResponse.setHttpErrorResponse(_result._errorStatusCode, currentRequest);
     }
 
     return (_result);
@@ -72,13 +70,13 @@ void Parser::errorHandler(int errorNumber)
 
 bool Parser::extractLine(std::string& line)
 {
-    size_t posCRFL = _incompleteBuffer.find(CRFL);
+    size_t posCRLF = _incompleteBuffer.find(CRLF);
 
-    if (posCRFL == std::string::npos)
+    if (posCRLF == std::string::npos)
         return (false);
 
-    line = _incompleteBuffer.substr(0, posCRFL);
-    _incompleteBuffer.erase(0, posCRFL + 2);
+    line = _incompleteBuffer.substr(0, posCRLF);
+    _incompleteBuffer.erase(0, posCRLF + 2);
     
     return (true);
 }
@@ -246,7 +244,7 @@ bool Parser::parseChunkSize()
 
     if (_currentChunkSize == 0)
     {
-        if (strCmpCaseInsensitive(_incompleteBuffer.substr(0, 2), CRFL))
+        if (strCmpCaseInsensitive(_incompleteBuffer.substr(0, 2), CRLF))
         {
             _incompleteBuffer.erase(0, 2);
             _state = FINISHED;
@@ -265,7 +263,7 @@ bool Parser::parseChunkBody()
     _httpRequest.setBody(_incompleteBuffer, _currentChunkSize);
     _incompleteBuffer.erase(0, _currentChunkSize);
 
-    if (!strCmpCaseInsensitive(_incompleteBuffer.substr(0, 2), CRFL))
+    if (!strCmpCaseInsensitive(_incompleteBuffer.substr(0, 2), CRLF))
         return (errorHandler(400), false);
     else
         _incompleteBuffer.erase(0, 2);
@@ -295,4 +293,17 @@ bool Parser::parseTrailers()
     }
 
     return (true);
+}
+
+const HttpRequest Parser::getHttpRequest() const
+{
+    return (_httpRequest);
+}
+
+void Parser::resetParser()
+{
+    _httpRequest.resetHttpRequest();
+    _result._parsingStatus = INCOMPLETE;
+    _result._errorStatusCode = 0;
+    _state = REQUEST_LINE;
 }
