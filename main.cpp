@@ -28,6 +28,5 @@ int	main()
 
 	// Elevenlopp acept and response
 	ElentLoop event = ElentLoop(Servers, Network);
-	//event.acceptSequential();
 	event.acceptPoll();
 }

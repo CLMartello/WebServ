@@ -13,13 +13,15 @@ obj_dir = build/
 src = ./Network/NetworkManage.cpp \
 		./Network/ListeningSocket/ListeningSocket.cpp \
 		\
-		./EventLoop/EventLoopSequential.cpp \
+		./EventLoop/ClientRequest.cpp \
 		./EventLoop/EventLoopPoll.cpp \
 		./EventLoop/EventLoop.cpp \
 		\
 		./configuration_tokenizer/src/LocationConfig.cpp \
 		./configuration_tokenizer/src/ServerConfig.cpp \
 		\
+		./Routing/Routing.cpp \
+		./Responses/HttpResponse.cpp \
 		./HTTP/Parser.cpp \
 		./HTTP/HttpRequest.cpp \
 		./HTTP/ParserUtils.cpp \

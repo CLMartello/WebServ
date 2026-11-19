@@ -40,15 +40,14 @@ void ElentLoop::acceptPoll()
 				else
             		readClientWithPoll(_fdsPoll[i].fd);
             }
-            else if (i >= serversCount
-            	&& (_fdsPoll[i].revents & (POLLERR | POLLHUP | POLLNVAL)))
+            else if (i >= serversCount && (_fdsPoll[i].revents & (POLLERR | POLLHUP | POLLNVAL)))
             {
             	close(_fdsPoll[i].fd);
-            	_parsers.erase(_fdsPoll[i].fd);
             	_fdsPoll.erase(_fdsPoll.begin() + i);
             	i--;
             }
         }
+
 	}
 }
 
@@ -57,24 +56,22 @@ void ElentLoop::acceptConnectionWithPoll(int serverFd)
     int clientFd = accept(serverFd, NULL, NULL);
 	if (clientFd == -1)
 		throw std::runtime_error("Error accept");
-	_parsers[clientFd];
 	
 	// FD not blocking
 	int flags = fcntl(clientFd, F_GETFL, 0);
 	if (flags == -1 || fcntl(clientFd, F_SETFL, flags | O_NONBLOCK) == -1)
 	{
     	close(clientFd);
-		_parsers.erase(clientFd);
     	throw std::runtime_error("Error setting client non-blocking");
 	}
 
-    pollfd client;
+	ClientRequest client(clientFd);
+	client.getPullFd().fd = clientFd;
+    client.getPullFd().events = POLLIN;
+    client.getPullFd().revents = 0;
 
-    client.fd = clientFd;
-    client.events = POLLIN;
-    client.revents = 0;
-
-    _fdsPoll.push_back(client);
+    _fdsPoll.push_back(client.getPullFd());
+	_clientsRequest.push_back(client);
 
     std::cout << "->NEW client! FD: " << clientFd << std::endl;
 }
@@ -99,8 +96,7 @@ void ElentLoop::readClientWithPoll(int clientFd)
             }
         }
     }
-    else if (bytes == -1 && errno != EAGAIN && errno != EWOULDBLOCK
-		&& errno != EINTR)
+    else if (bytes == -1 && errno != EAGAIN && errno != EWOULDBLOCK	&& errno != EINTR)
     {
         throw std::runtime_error("Error reading client");
     }
