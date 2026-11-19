@@ -13,6 +13,9 @@ ClientRequest& ClientRequest::operator=(const ClientRequest& other)
 		this->_id = other._id;
 		this->_clientFd = other._clientFd;
 		this->_parser = other._parser;
+		this->_httpRequest = other._httpRequest;
+		this->_routing = other._routing;
+		this->_httpResponse = other._httpResponse;
 	}
 	return (*this);
 };
@@ -30,4 +33,49 @@ pollfd& ClientRequest::getPullFd()
 Parser& ClientRequest::getParser()
 {
 	return (_parser);
+};
+
+HttpRequest& ClientRequest::getHttpRequest()
+{
+	return (_httpRequest);
+};
+
+Routing& ClientRequest::getRouting()
+{
+	return (_routing);
+};
+
+HttpResponse& ClientRequest::getHttpResponse()
+{
+	return (_httpResponse);
+};
+
+void ClientRequest::setId(int id)
+{
+	_id = id;
+};
+
+void ClientRequest::setPullFd(const pollfd& clientFd)
+{
+	_clientFd = clientFd;
+};
+
+void ClientRequest::setParser(const Parser& parser)
+{
+	_parser = parser;
+};
+
+void ClientRequest::setHttpRequest(const HttpRequest& httpRequest)
+{
+	_httpRequest = httpRequest;
+};
+
+void ClientRequest::setRouting(const Routing& routing)
+{
+	_routing = routing;
+};
+
+void ClientRequest::setHttpResponse(const HttpResponse& httpResponse)
+{
+	_httpResponse = httpResponse;
 };
