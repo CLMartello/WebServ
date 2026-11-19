@@ -36,6 +36,16 @@ void HttpResponse::setBody(std::string body)
     _body.append(body);
 }
 
+void HttpResponse::setContentLengthAndConnection(const HttpRequest& request)
+{
+    setHeader("Content-Length", intToString(_body.size()));
+
+    if (request.getCloseConnection())
+        setHeader("Connection", "close");
+
+    createFinalResponse();
+}
+
 void HttpResponse::setHttpErrorResponse(int errorNumber, const HttpRequest& request)
 {
     if (errorNumber == 400)
@@ -52,15 +62,10 @@ void HttpResponse::setHttpErrorResponse(int errorNumber, const HttpRequest& requ
         _statusLineMessage = "HTTP Version Not Supported";
 
     _errorStatusCode = errorNumber;
-    _body.append(intToString(_errorStatusCode) + " " + _statusLineMessage);
+    setBody(intToString(_errorStatusCode) + " " + _statusLineMessage);
 
     setHeader("Content-Type", "text/plain; charset=utf-8");
-    setHeader("Content-Length", intToString(_body.length()));
-
-    if (request.getCloseConnection())
-        setHeader("Connection", "close");
-
-    createFinalResponse();
+    setContentLengthAndConnection(request);
 }
 
 void HttpResponse::setHttpRedirectResponse(const HttpRequest& request, const LocationConfig& config)
@@ -75,40 +80,37 @@ void HttpResponse::setHttpRedirectResponse(const HttpRequest& request, const Loc
     createFinalResponse();
 }
 
-// void HttpResponse::setHttpUploadResponse(const HttpRequest& request)
-// {
-//     _errorStatusCode = 201;
-//     _statusLineMessage = "Created";
-//     //Content-Type: text/plain
-//     //Content-Length: 17
-//     //Location: /uploads/file.txt
-//     setHeader("Content-Length", intToString(_body.length()));
-
-//     if (request.getCloseConnection())
-//         setHeader("Connection", "close");
-
-//     createFinalResponse();
-// }
-
-void HttpResponse::setHttpStaticResponse(int statusCode, std::string contentType, std::string body, const HttpRequest& request)
+void HttpResponse::setHttpUploadResponse(std::string location, const HttpRequest& request)
 {
-    _errorStatusCode = statusCode;
-    if (_errorStatusCode == 204)
-        _statusLineMessage = "No Content";
-    // else if (_errorStatusCode == 201)
-    //     _statusLineMessage = "Created";
-    else
-    {
-        setHeader("Content-Type", contentType);
-        setBody(body);
-        setHeader("Content-Length", intToString(_body.length()));
-    }
+    _errorStatusCode = 201;
+    _statusLineMessage = "Created";
+
+    setHeader("Location", location);
+    setHeader("Content-Type:", "text/plain");
+    setBody("File uploaded");
+    setContentLengthAndConnection(request);
+}
+
+void HttpResponse::setHttpDeleteResponse(const HttpRequest& request)
+{
+    _errorStatusCode = 204;
+    _statusLineMessage = "No Content";
 
     if (request.getCloseConnection())
         setHeader("Connection", "close");
 
     createFinalResponse();
 }
+
+void HttpResponse::setHttpStaticResponse(int statusCode, std::string contentType, std::string body, const HttpRequest& request)
+{
+    _errorStatusCode = statusCode;
+    setHeader("Content-Type", contentType);
+    setBody(body);
+    setContentLengthAndConnection(request);
+}
+
+//setHttpCgiResponse()
 
 void HttpResponse::createFinalResponse()
 {
