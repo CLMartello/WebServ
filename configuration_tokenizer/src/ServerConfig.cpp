@@ -52,7 +52,11 @@ const std::map<int, std::string>&		ServerConfig::getErrorPages()const {return _e
 const std::vector<LocationConfig>&		ServerConfig::getLocations()const {return _locations;}
 
 //setters
-void	ServerConfig::addInterface(const std::string& host, int port){_interfaces.push_back({host, port});}
+void	ServerConfig::addInterface(const std::string& host, int port)
+{
+	_interfaceStruct new_if={host, port};
+	_interfaces.push_back(new_if);
+}
 void	ServerConfig::setRoot(const std::string& root) {_root = root;}
 void	ServerConfig::setName(const std::string& name) {_name = name;}
 void	ServerConfig::setMaxBodySize(size_t bytes) {_maxBodySize = bytes;}
