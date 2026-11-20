@@ -1,7 +1,14 @@
 #include "../includes/Parser.hpp"
 
-static int stoi(const std::string& s);
+// little helper because... C++98
+static int stoi(const std::string& s)
+{
+	int i;
+	std::stringstream(s) >> i;
+	return i;
+}
 
+//Constructors and Destructor
 Parser::Parser(const std::vector<Token>& tokens) : _tokens(tokens), _pos(0) {}
 Parser::Parser(const Parser& other) : _tokens(other._tokens), _pos(other._pos) {}
 Parser& Parser::operator=(const Parser& other)
@@ -15,6 +22,7 @@ Parser& Parser::operator=(const Parser& other)
 }
 Parser::~Parser() {}
 
+// only public function. It starts the whole parsing process
 std::vector<ServerConfig> Parser::parse()
 {
 	std::vector<ServerConfig> servers;
@@ -30,6 +38,7 @@ std::vector<ServerConfig> Parser::parse()
 	return servers;
 }
 
+// utils
 bool			Parser::isAtEnd()const {return (_pos >= _tokens.size());}
 const Token&	Parser::current()const {return (_tokens[_pos]);}
 
@@ -52,13 +61,19 @@ void	Parser::error(const std::string& msg, int line)const
 	throw std::runtime_error(oss.str());
 }
 
+// parse Server
 ServerConfig	Parser::parseServer()
 {
 	ServerConfig server;
 	int startLine = _tokens[_pos - 1].line; //line that belongs to the previous token, because this is the line we know we found our last valid token
 
 	while (!isAtEnd() && current().text != "}")
-		parseDiretive(server);
+	{
+		if (current().text == "location")
+			server.addLocation(parseLocation());
+		else
+			parseDiretive(server);
+	}
 	expect("}");
 
 	if (server.getInterfaces().empty())
@@ -129,9 +144,87 @@ int	Parser::parsePort(const std::string& str, int line)const
 	return port;
 }
 
-static int stoi(const std::string& s)
+// parse Location
+LocationConfig	Parser::parseLocation()
 {
-	int i;
-	std::stringstream(s) >> i;
-	return i;
+	LocationConfig loc;
+	int line = current().line;
+
+	expect("location");
+	if (isAtEnd() || current().text == "{" || current().text == "}" || current().text == ";")
+		error("'location' needs a path", line);
+	loc.setPath(current().text);
+	_pos++;
+	expect("{");
+
+	while (!isAtEnd() && current().text != "}")
+		parseLocationDirective(loc);
+	expect("}");
+	return loc;
+}
+
+void	Parser::parseLocationDirective(LocationConfig& loc)
+{
+	Token name = current();
+	if (name.text == "{" || name.text == "}" || name.text == ";")
+		error ("Unexpected <" + name.text + ">", name.line);
+	_pos++;
+
+	std::vector<std::string> args;
+	while (!isAtEnd() && current().text != ";")
+	{
+		if (current().text == "{" || current().text == "}")
+			error("Unexpected <" + current().text + ">", current().line);
+		args.push_back(current().text);
+		_pos++;
+	}
+	expect(";");
+
+	if (name.text == "root")
+		parseLocRoot(args, name.line, loc);
+	else if (name.text == "methods")
+		parseLocMethods(args, name.line, loc);
+	else if (name.text == "index")
+		parseLocIndex(args, name.line, loc);
+	else if (name.text == "autoIndex")
+		parseLocAutoIndex(args, name.line, loc);
+	else if (name.text == "upload_dir")
+		parseLocUploadDir(args, name.line, loc);
+	else if (name.text == "return")
+		parseLocReturn(args, name.line, loc);
+	else if (name.text == "cgi_ext")
+		parseLocCgiExt(args, name.line, loc);
+	else
+		error("Unknown location directive < " + name.text + " >", name.line);
+}
+
+void	Parser::parseLocRoot(std::vector<std::string>& args, int line, LocationConfig& loc)
+{
+	if (args.size() != 1)
+		error("Directive <root> takes exactly one value", line);
+	loc.setRoot(args[0]);
+}
+void	Parser::parseLocMethods(std::vector<std::string>& args, int line, LocationConfig& loc)
+{
+
+}
+void	Parser::parseLocIndex(std::vector<std::string>& args, int line, LocationConfig& loc)
+{
+
+}
+void	Parser::parseLocAutoIndex(std::vector<std::string>& args, int line, LocationConfig& loc)
+{
+
+}
+void	Parser::parseLocUploadDir(std::vector<std::string>& args, int line, LocationConfig& loc)
+{
+
+}
+void	Parser::parseLocReturn(std::vector<std::string>& args, int line, LocationConfig& loc)
+{
+
+}
+void	Parser::parseLocCgiExt(std::vector<std::string>& args, int line, LocationConfig& loc)
+{
+
 }
