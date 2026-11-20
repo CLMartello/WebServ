@@ -26,7 +26,8 @@ BUILD_DIR := build
 ###############################################################################
 #                               Source Files                                  #
 ###############################################################################
-SRC_FILES := main.cpp ServerConfig.cpp LocationConfig.cpp Tokenizer.cpp
+SRC_FILES := main.cpp ServerConfig.cpp LocationConfig.cpp Tokenizer.cpp \
+			Parser.cpp
 
 ###############################################################################
 #                               Object Files                                  #
