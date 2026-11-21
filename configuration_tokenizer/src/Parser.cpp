@@ -1,4 +1,5 @@
 #include "../includes/Parser.hpp"
+#include <cstdlib>
 
 // little helper because... C++98
 static int stoi(const std::string& s)
@@ -72,7 +73,7 @@ ServerConfig	Parser::parseServer()
 		if (current().text == "location")
 			server.addLocation(parseLocation());
 		else
-			parseDiretive(server);
+			parseDirective(server);
 	}
 	expect("}");
 
@@ -80,7 +81,7 @@ ServerConfig	Parser::parseServer()
 		error("Server has no 'listen' diretive", startLine);
 	return server;
 }
-void	Parser::parseDiretive(ServerConfig& server)
+void	Parser::parseDirective(ServerConfig& server)
 {
 	Token name = current();
 	_pos++;
@@ -99,6 +100,12 @@ void	Parser::parseDiretive(ServerConfig& server)
 		parseListen(args, name.line, server);
 	else if (name.text == "root")
 		parseRoot(args, name.line, server);
+	else if (name.text == "server_name")
+		parseServerName(args, name.line, server);
+	else if (name.text == "client_max_body_size")
+		parseMaxBodySize(args, name.line, server);
+	else if (name.text == "error_page")
+		parseErrorPage(args, name.line, server);
 	else
 		error("Unknown directive <" + name.text + ">", name.line);
 }
@@ -142,6 +149,61 @@ int	Parser::parsePort(const std::string& str, int line)const
 	if (port < 1 || port > 65535)
 		error("Port out of range: " + str, line);
 	return port;
+}
+
+void	Parser::parseServerName(const std::vector<std::string>& args, int line, ServerConfig& server)
+{
+	if (args.size() != 1)
+		error("'server_name' takes exactly one value", line);
+	if (!server.getName().empty())
+		error("Duplicate 'server_name'", line);
+	server.setName(args[0]);
+}
+void	Parser::parseMaxBodySize(const std::vector<std::string>& args, int line, ServerConfig& server)
+{
+	if (args.size() != 1)
+		error("'client_max_body_size' takes exactly one value", line);
+
+	std::string str = args[0];
+	size_t multiplier = 1;
+	char unit = str[str.size() - 1];
+
+	if (unit == 'k' || unit == 'K')
+		multiplier = 1024;
+	else if (unit == 'm' || unit == 'M')
+		multiplier = 1024 * 1024;
+	else if (unit == 'g' || unit == 'G')
+		multiplier = 1024 * 1024 * 1024;
+	else if (unit < '0' || unit > '9')
+		error("'client_max_body_size' needs a size unit (K, M or G). <Blank> for bytes.", line);
+
+	if (multiplier != 1)
+		str = str.substr(0, str.size() - 1);
+
+	if (str.empty() || str.size() > 8)
+		error("Invalid client_max_body_size " + args[0], line);
+	for (size_t i = 0; i < str.size(); i++)
+	{
+		if (str[i] < '0' || str[i] > '9')
+			error("Invalid client_max_body_size " + args[0], line);
+	}
+
+	size_t value = std::strtoul(str.c_str(), NULL, 10);
+	server.setMaxBodySize(value * multiplier);
+}
+void	Parser::parseErrorPage(const std::vector<std::string>& args, int line, ServerConfig& server)
+{
+	if (args.size() != 2)
+		error("'error_page' needs a code and a path", line);
+	for (size_t i = 0; i < args[0].size(); i++)
+	{
+		if (args[0][i] < '0' || args[0][i] > '9')
+			error("Invalid error code. Needs to be either 4xx or 5xx", line);
+	}
+	int code = stoi(args[0]);
+	if (code < 400 || code > 599)
+		error("Invalid error code. Needs to be either 4xx or 5xx", line);
+	server.addErrorPage(code, args[1]);
 }
 
 // parse Location

@@ -28,10 +28,13 @@ private:
 
 	//parse Server
 	ServerConfig	parseServer();
-	void			parseDiretive(ServerConfig& server);
+	void			parseDirective(ServerConfig& server);
 	void			parseListen(const std::vector<std::string>& args, int line, ServerConfig& server);
 	void			parseRoot(const std::vector<std::string>& args, int line, ServerConfig& server);
 	int				parsePort(const std::string& str, int line)const;
+	void			parseServerName(const std::vector<std::string>& args, int line, ServerConfig& server);
+	void			parseMaxBodySize(const std::vector<std::string>& args, int line, ServerConfig& server);
+	void			parseErrorPage(const std::vector<std::string>& args, int line, ServerConfig& server);
 
 	//parse Location
 	LocationConfig	parseLocation();
