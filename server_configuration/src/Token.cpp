@@ -57,9 +57,15 @@ std::vector<Token> tokenize(const std::string& content)
 
 std::string readFile(const std::string& path)
 {
+	struct stat st;
+	if (stat(path.c_str(), &st) != 0)
+		throw std::runtime_error("Cannot open file <" + path +  ">"); //check the OS for permissions
+	if (!S_ISREG(st.st_mode))
+		throw std::runtime_error("<" + path + "> is not a regular file");
+
 	std::ifstream file(path.c_str());
 	if (!file.is_open())
-		throw std::runtime_error("cannot open file <" + path + ">");
+		throw std::runtime_error("cannot open file <" + path + ">"); //check for the success of the operation
 	std::stringstream buffer;
 	buffer << file.rdbuf();
 	return buffer.str();

@@ -5,7 +5,7 @@ NAME := webserv
 
 CC := c++
 
-PARAM:= ../config/standard.config
+PARAM:= ../config_files/standard.config
 
 ###############################################################################
 #                                    Flags                                    #
@@ -27,7 +27,7 @@ BUILD_DIR := build
 #                               Source Files                                  #
 ###############################################################################
 SRC_FILES := main.cpp ServerConfig.cpp LocationConfig.cpp Token.cpp \
-			Parser.cpp
+			Parser.cpp Configuration.cpp
 
 ###############################################################################
 #                               Object Files                                  #

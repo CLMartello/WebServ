@@ -35,7 +35,7 @@ bool LocationConfig::isMethodAllowed(const std::string& method)const
 
 bool LocationConfig::hasRoot()const
 {
-	return (!(_root.empty()));
+	return (!_root.empty());
 }
 
 // getters

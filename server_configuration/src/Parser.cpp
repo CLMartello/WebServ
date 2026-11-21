@@ -132,6 +132,8 @@ void	Parser::parseRoot(const std::vector<std::string>& args, int line, ServerCon
 {
 	if (args.size() != 1)
 		error("'root' directive takes exactly one value", line);
+	if (!server.getRoot().empty())
+		error("duplicate root", line);
 	server.setRoot(args[0]);
 }
 int	Parser::parsePort(const std::string& str, int line)const
