@@ -1,0 +1,133 @@
+#!/bin/bash
+set -u
+
+ROOT_DIR=$(CDPATH= cd -- "$(dirname "$0")" && pwd)
+
+open_terminal()
+{
+	local title=$1
+	local command=$2
+
+	if command -v gnome-terminal >/dev/null 2>&1; then
+		gnome-terminal --title="$title" -- bash -c "$command"
+	elif command -v x-terminal-emulator >/dev/null 2>&1; then
+		x-terminal-emulator -T "$title" -e bash -c "$command"
+	elif command -v xterm >/dev/null 2>&1; then
+		xterm -T "$title" -e bash -c "$command"
+	else
+		echo "No graphical terminal was found." >&2
+		exit 1
+	fi
+}
+
+run_server()
+{
+	cd "$ROOT_DIR"
+	echo "WebServer is running. Press ENTER to close this terminal."
+	./WebServer
+	read -r
+}
+
+send_request()
+{
+	local name=$1
+	shift
+
+	echo
+	echo "===== $name ====="
+	curl --http1.1 --silent --show-error --max-time 2 "$@" \
+		|| test "$?" -eq 28
+	echo
+}
+
+run_tests()
+{
+	local test_name=$1
+	local body_file="/tmp/webserv-${test_name// /-}.txt"
+	local choice
+
+	cd "$ROOT_DIR"
+	while true; do
+		echo
+		echo "===== $test_name ====="
+		echo "1) GET with headers"
+		echo "2) POST with a short body"
+		echo "3) POST with a large body"
+		echo "4) POST in chunks"
+		echo "5) DELETE with headers"
+		echo "6) Slow POST upload"
+		echo "0) Exit"
+		read -r -p "Select a test: " choice
+
+		case $choice in
+			1)
+				send_request "GET with headers" \
+					-X GET "http://127.0.0.1:6500/headers" \
+					-H "X-Test-Terminal: $test_name" \
+					-H "Accept: application/json"
+				;;
+			2)
+				send_request "POST with a short body" \
+					-X POST "http://127.0.0.1:6501/body-short" \
+					-H "X-Test-Terminal: $test_name" \
+					-H "Content-Type: text/plain" \
+					--data "short body"
+				;;
+			3)
+				send_request "POST with a large body" \
+					-X POST "http://127.0.0.1:6502/body-large" \
+					-H "X-Test-Terminal: $test_name" \
+					-H "Content-Type: text/plain" \
+					--data-binary <(head -c 2048 /dev/zero | tr '\0' A)
+				;;
+			4)
+				send_request "POST in chunks" \
+					-X POST "http://127.0.0.1:7500/body-chunked" \
+					-H "X-Test-Terminal: $test_name" \
+					-H "Transfer-Encoding: chunked" \
+					--data-binary <(printf 'part-1\n'; sleep 1;
+						printf 'part-2\n'; sleep 1; printf 'part-3\n')
+				;;
+			5)
+				send_request "DELETE with headers" \
+					-X DELETE "http://127.0.0.1:6500/resource/42" \
+					-H "X-Test-Terminal: $test_name" \
+					-H "Authorization: Bearer test-token"
+				;;
+			6)
+				printf 'ABCDEFGHIJKLMNOPQRSTUVWXYZ%.0s' {1..10} > "$body_file"
+				send_request "Slow POST upload" \
+					-v --limit-rate 10B --max-time 40 \
+					-X POST "http://127.0.0.1:6500/" \
+					-H "X-Test-Terminal: $test_name" \
+					--data-binary "@$body_file"
+				;;
+			0)
+				break
+				;;
+			*)
+				echo "Invalid option."
+				;;
+		esac
+	done
+
+	rm -f "$body_file"
+	echo "$test_name finished."
+	read -r -p "Press ENTER to close..."
+}
+
+case ${1:-} in
+	--server)
+		run_server
+		;;
+	--tests)
+		run_tests "${2:-Tests}"
+		;;
+	*)
+		make re
+		open_terminal "WebServer" "'$ROOT_DIR/test.sh' --server"
+		sleep 1
+		open_terminal "Tests A" "'$ROOT_DIR/test.sh' --tests 'Test A'"
+		open_terminal "Tests B" "'$ROOT_DIR/test.sh' --tests 'Test B'"
+		;;
+esac
