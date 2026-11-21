@@ -31,6 +31,21 @@ void HttpResponse::setHeader(std::string name, std::string value)
     _headers.push_back(header);
 }
 
+void HttpResponse::setBody(std::string body)
+{
+    _body.append(body);
+}
+
+void HttpResponse::setContentLengthAndConnection(const HttpRequest& request)
+{
+    setHeader("Content-Length", intToString(_body.size()));
+
+    if (request.getCloseConnection())
+        setHeader("Connection", "close");
+
+    createFinalResponse();
+}
+
 void HttpResponse::setHttpErrorResponse(int errorNumber, const HttpRequest& request)
 {
     if (errorNumber == 400)
@@ -47,18 +62,11 @@ void HttpResponse::setHttpErrorResponse(int errorNumber, const HttpRequest& requ
         _statusLineMessage = "HTTP Version Not Supported";
 
     _errorStatusCode = errorNumber;
-    _body.append(intToString(_errorStatusCode) + " " + _statusLineMessage);
+    setBody(intToString(_errorStatusCode) + " " + _statusLineMessage);
 
     setHeader("Content-Type", "text/plain; charset=utf-8");
-    setHeader("Content-Length", intToString(_body.length()));
-
-    if (request.getCloseConnection())
-        setHeader("Connection", "close");
-
-    createFinalResponse();
-    printHttpResponse();
+    setContentLengthAndConnection(request);
 }
-
 
 void HttpResponse::setHttpRedirectResponse(const HttpRequest& request, const LocationConfig& config)
 {
@@ -70,20 +78,39 @@ void HttpResponse::setHttpRedirectResponse(const HttpRequest& request, const Loc
         setHeader("Connection", "close");
 
     createFinalResponse();
-    printHttpResponse();
 }
 
-void HttpResponse::setHttpResponse(const HttpRequest& request)
+void HttpResponse::setHttpUploadResponse(std::string location, const HttpRequest& request)
 {
-    //consider _body was provided by Filesystem or CGI
-    setHeader("Content-Length", intToString(_body.length()));
+    _errorStatusCode = 201;
+    _statusLineMessage = "Created";
+
+    setHeader("Location", location);
+    setHeader("Content-Type:", "text/plain");
+    setBody("File uploaded");
+    setContentLengthAndConnection(request);
+}
+
+void HttpResponse::setHttpDeleteResponse(const HttpRequest& request)
+{
+    _errorStatusCode = 204;
+    _statusLineMessage = "No Content";
 
     if (request.getCloseConnection())
         setHeader("Connection", "close");
 
     createFinalResponse();
-    printHttpResponse();
 }
+
+void HttpResponse::setHttpStaticResponse(int statusCode, std::string contentType, std::string body, const HttpRequest& request)
+{
+    _errorStatusCode = statusCode;
+    setHeader("Content-Type", contentType);
+    setBody(body);
+    setContentLengthAndConnection(request);
+}
+
+//setHttpCgiResponse()
 
 void HttpResponse::createFinalResponse()
 {
@@ -95,6 +122,7 @@ void HttpResponse::createFinalResponse()
         _finalResponse.append(_headers[i].name + ": " + _headers[i].value + CRLF);
     }
     _finalResponse.append(CRLF + _body);
+    printHttpResponse();
 }
 
 const std::string HttpResponse::getFinalResponse() const

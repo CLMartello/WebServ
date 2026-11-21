@@ -86,10 +86,9 @@ void Routing::defineAction(const HttpRequest& request, const LocationConfig& con
 
 void Routing::handleRedirect(const HttpRequest& request, const LocationConfig& config)
 {
-    _action = "REDIRECT"; // not necessary at all
+    _action = "REDIRECT";
     //printRoutingObject();
-
-    routingReset();
+    
     HttpResponse redirectResponse;
     redirectResponse.setHttpRedirectResponse(request, config);
 }
