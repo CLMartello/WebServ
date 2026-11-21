@@ -1,4 +1,4 @@
-#include "../includes/Tokenizer.hpp"
+#include "../includes/Token.hpp"
 
 static bool isBlank(char c)
 {

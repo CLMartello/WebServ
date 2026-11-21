@@ -1,5 +1,5 @@
-#ifndef TOKENIZER_HPP
-#define TOKENIZER_HPP
+#ifndef Token_HPP
+#define Token_HPP
 
 #include <string>
 #include <vector>

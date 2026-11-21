@@ -186,7 +186,7 @@ void	Parser::parseLocationDirective(LocationConfig& loc)
 		parseLocMethods(args, name.line, loc);
 	else if (name.text == "index")
 		parseLocIndex(args, name.line, loc);
-	else if (name.text == "autoIndex")
+	else if (name.text == "autoIndex" || name.text == "autoindex")
 		parseLocAutoIndex(args, name.line, loc);
 	else if (name.text == "upload_dir")
 		parseLocUploadDir(args, name.line, loc);
@@ -206,25 +206,48 @@ void	Parser::parseLocRoot(std::vector<std::string>& args, int line, LocationConf
 }
 void	Parser::parseLocMethods(std::vector<std::string>& args, int line, LocationConfig& loc)
 {
-
+	if (args.empty())
+		error("'methods' needs at least one value", line);
+	for (size_t i = 0; i < args.size(); i++)
+	{
+		if (args[i] != "GET" && args[i] != "POST" && args[i] != "DELETE")
+			error("Unsupported method <" + args[i] + ">", line);
+		loc.addMethod(args[i]);
+	}
 }
 void	Parser::parseLocIndex(std::vector<std::string>& args, int line, LocationConfig& loc)
 {
-
+	if (args.empty())
+		error("'index' needs at least one file", line);
+	for (size_t i = 0; i < args.size(); i++)
+		loc.addIndex(args[i]);
 }
 void	Parser::parseLocAutoIndex(std::vector<std::string>& args, int line, LocationConfig& loc)
 {
-
+	if (args.size() != 1 || (args[0] != "on" && args[0] != "ON" && args[0] != "off" && args[0] != "OFF"))
+		error("AutoIndex must be either 'on' or 'off'", line);
+	loc.setAutoIndex(args[0] == "on" || args[0] == "ON");
 }
 void	Parser::parseLocUploadDir(std::vector<std::string>& args, int line, LocationConfig& loc)
 {
-
+	if (args.size() != 1)
+		error("'upload_dir' takes exactly one value", line);
+	loc.setUploadDir(args[0]);
 }
 void	Parser::parseLocReturn(std::vector<std::string>& args, int line, LocationConfig& loc)
 {
-
+	if (args.size() != 2)
+		error("'return' needs a code and a target, in that order", line);
+	int code = stoi(args[0]);
+	if (code < 300 || code > 399)
+		error("Return code must be 3xx, got " + args[0], line);
+	loc.setRedirect(code, args[1]);
 }
 void	Parser::parseLocCgiExt(std::vector<std::string>& args, int line, LocationConfig& loc)
 {
-
+	if (args.size() != 2)
+		error("'cgi_ext' needs an extension and an interpreter", line);
+	if (args[0][0] != '.')
+		error("CGI extension must start with '.'. Got <" + args[0] + ">", line);
+	loc.addCgi(args[0], args[1]);
 }
