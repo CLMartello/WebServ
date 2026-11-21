@@ -4,6 +4,7 @@
 #include <string>
 #include <vector>
 #include <map>
+#include <cstddef>
 #include "LocationConfig.hpp"
 
 struct _interfaceStruct
@@ -24,7 +25,7 @@ public:
 	std::string				getRootFor(const LocationConfig& location)const;
 
 	//getters
-	const std::vector<_interfaceStruct>&	getInterface()const;
+	const std::vector<_interfaceStruct>&	getInterfaces()const;
 	const std::string&						getRoot()const;
 	const std::string&						getName()const;
 	size_t									getMaxBodySize()const;
