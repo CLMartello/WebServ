@@ -14,7 +14,6 @@ std::vector<ServerConfig>	getAllServers(const std::string& config_file)
 	std::vector<Token> tokens = tokenize(readFile(config_file));
 	Parser parser(tokens);
 	std::vector<ServerConfig> servers = parser.parse();
-	std::cout << "SERVER ROOT: " << servers[0].getRoot() << std::endl;
 	validateAllServers(servers);
 	return (servers);
 }
