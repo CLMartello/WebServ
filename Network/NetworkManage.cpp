@@ -26,9 +26,9 @@ void NetworkManage::initialize()
 	for (std::size_t i = 0; i < _serverConfig.size(); i++)
 	{
 		// interface for interface
-		for (std::size_t x = 0; x < _serverConfig[i].getInterface().size(); x++)
+		for (std::size_t x = 0; x < _serverConfig[i].getInterfaces().size(); x++)
 		{
-			ListeningSocket socket = ListeningSocket(_serverConfig[i].getInterface()[x]);
+			ListeningSocket socket = ListeningSocket(_serverConfig[i].getInterfaces()[x]);
 
 			// init Socket with ip and port
 			socket.initialize();

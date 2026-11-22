@@ -2,7 +2,7 @@
 #ifndef NETWORCKMANAGE_HPP
 #define NETWORCKMANAGE_HPP
 
-#include "configuration_tokenizer/includes/ServerConfig.hpp"
+#include "Server_Configuration/includes/ServerConfig.hpp"
 #include "./Network/ListeningSocket/ListeningSocket.hpp"
 #include <vector>
 

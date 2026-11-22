@@ -2,7 +2,7 @@
 #ifndef EVENTLOOP_HPP
 #define EVENTLOOP_HPP
 
-#include "configuration_tokenizer/includes/ServerConfig.hpp"
+#include "Server_Configuration/includes/ServerConfig.hpp"
 #include "Network/NetworkManage.hpp"
 #include "HTTP/Parser.hpp"
 #include <unistd.h>

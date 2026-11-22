@@ -4,7 +4,7 @@
 
 # include <string>
 
-static const char* CRFL = "\r\n";
+#define CRFL  "\r\n"
 
 enum method {
     UNKNOWN,

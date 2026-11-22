@@ -1,4 +1,4 @@
-#include "../includes/Parser.hpp"
+#include "../includes/ParserConfig.hpp"
 #include <cstdlib>
 
 // little helper because... C++98
@@ -10,9 +10,9 @@ static int stoi(const std::string& s)
 }
 
 //Constructors and Destructor
-Parser::Parser(const std::vector<Token>& tokens) : _tokens(tokens), _pos(0) {}
-Parser::Parser(const Parser& other) : _tokens(other._tokens), _pos(other._pos) {}
-Parser& Parser::operator=(const Parser& other)
+ParserConfig::ParserConfig(const std::vector<Token>& tokens) : _tokens(tokens), _pos(0) {}
+ParserConfig::ParserConfig(const ParserConfig& other) : _tokens(other._tokens), _pos(other._pos) {}
+ParserConfig& ParserConfig::operator=(const ParserConfig& other)
 {
 	if (this != &other)
 	{
@@ -21,10 +21,10 @@ Parser& Parser::operator=(const Parser& other)
 	}
 	return *this;
 }
-Parser::~Parser() {}
+ParserConfig::~ParserConfig() {}
 
 // only public function. It starts the whole parsing process
-std::vector<ServerConfig> Parser::parse()
+std::vector<ServerConfig> ParserConfig::parse()
 {
 	std::vector<ServerConfig> servers;
 
@@ -40,10 +40,10 @@ std::vector<ServerConfig> Parser::parse()
 }
 
 // utils
-bool			Parser::isAtEnd()const {return (_pos >= _tokens.size());}
-const Token&	Parser::current()const {return (_tokens[_pos]);}
+bool			ParserConfig::isAtEnd()const {return (_pos >= _tokens.size());}
+const Token&	ParserConfig::current()const {return (_tokens[_pos]);}
 
-void	Parser::expect(const std::string& txt)
+void	ParserConfig::expect(const std::string& txt)
 {
 	if (isAtEnd())
 		throw std::runtime_error("Unexpected end of file. Expected <" + txt + ">");
@@ -55,7 +55,7 @@ void	Parser::expect(const std::string& txt)
 	_pos++;
 }
 
-void	Parser::error(const std::string& msg, int line)const
+void	ParserConfig::error(const std::string& msg, int line)const
 {
 	std::ostringstream oss;
 	oss << "line: " << line << ": " << msg;
@@ -63,7 +63,7 @@ void	Parser::error(const std::string& msg, int line)const
 }
 
 // parse Server
-ServerConfig	Parser::parseServer()
+ServerConfig	ParserConfig::parseServer()
 {
 	ServerConfig server;
 	int startLine = _tokens[_pos - 1].line; //line that belongs to the previous token, because this is the line we know we found our last valid token
@@ -81,7 +81,7 @@ ServerConfig	Parser::parseServer()
 		error("Server has no 'listen' diretive", startLine);
 	return server;
 }
-void	Parser::parseDirective(ServerConfig& server)
+void	ParserConfig::parseDirective(ServerConfig& server)
 {
 	Token name = current();
 	_pos++;
@@ -109,7 +109,7 @@ void	Parser::parseDirective(ServerConfig& server)
 	else
 		error("Unknown directive <" + name.text + ">", name.line);
 }
-void	Parser::parseListen(const std::vector<std::string>& args, int line, ServerConfig& server)
+void	ParserConfig::parseListen(const std::vector<std::string>& args, int line, ServerConfig& server)
 {
 	if (args.size() != 1)
 		error("'listen' directive takes exactly one value", line);
@@ -128,7 +128,7 @@ void	Parser::parseListen(const std::vector<std::string>& args, int line, ServerC
 		server.addInterface(host, port);
 	}
 }
-void	Parser::parseRoot(const std::vector<std::string>& args, int line, ServerConfig& server)
+void	ParserConfig::parseRoot(const std::vector<std::string>& args, int line, ServerConfig& server)
 {
 	if (args.size() != 1)
 		error("'root' directive takes exactly one value", line);
@@ -136,7 +136,7 @@ void	Parser::parseRoot(const std::vector<std::string>& args, int line, ServerCon
 		error("duplicate root", line);
 	server.setRoot(args[0]);
 }
-int	Parser::parsePort(const std::string& str, int line)const
+int	ParserConfig::parsePort(const std::string& str, int line)const
 {
 	if (str.empty() || str.size() > 5)
 		error("Invalid port <" + str + ">", line);
@@ -153,7 +153,7 @@ int	Parser::parsePort(const std::string& str, int line)const
 	return port;
 }
 
-void	Parser::parseServerName(const std::vector<std::string>& args, int line, ServerConfig& server)
+void	ParserConfig::parseServerName(const std::vector<std::string>& args, int line, ServerConfig& server)
 {
 	if (args.size() != 1)
 		error("'server_name' takes exactly one value", line);
@@ -161,7 +161,7 @@ void	Parser::parseServerName(const std::vector<std::string>& args, int line, Ser
 		error("Duplicate 'server_name'", line);
 	server.setName(args[0]);
 }
-void	Parser::parseMaxBodySize(const std::vector<std::string>& args, int line, ServerConfig& server)
+void	ParserConfig::parseMaxBodySize(const std::vector<std::string>& args, int line, ServerConfig& server)
 {
 	if (args.size() != 1)
 		error("'client_max_body_size' takes exactly one value", line);
@@ -193,7 +193,7 @@ void	Parser::parseMaxBodySize(const std::vector<std::string>& args, int line, Se
 	size_t value = std::strtoul(str.c_str(), NULL, 10);
 	server.setMaxBodySize(value * multiplier);
 }
-void	Parser::parseErrorPage(const std::vector<std::string>& args, int line, ServerConfig& server)
+void	ParserConfig::parseErrorPage(const std::vector<std::string>& args, int line, ServerConfig& server)
 {
 	if (args.size() != 2)
 		error("'error_page' needs a code and a path", line);
@@ -209,7 +209,7 @@ void	Parser::parseErrorPage(const std::vector<std::string>& args, int line, Serv
 }
 
 // parse Location
-LocationConfig	Parser::parseLocation()
+LocationConfig	ParserConfig::parseLocation()
 {
 	LocationConfig loc;
 	int line = current().line;
@@ -227,7 +227,7 @@ LocationConfig	Parser::parseLocation()
 	return loc;
 }
 
-void	Parser::parseLocationDirective(LocationConfig& loc)
+void	ParserConfig::parseLocationDirective(LocationConfig& loc)
 {
 	Token name = current();
 	if (name.text == "{" || name.text == "}" || name.text == ";")
@@ -262,13 +262,13 @@ void	Parser::parseLocationDirective(LocationConfig& loc)
 		error("Unknown location directive < " + name.text + " >", name.line);
 }
 
-void	Parser::parseLocRoot(std::vector<std::string>& args, int line, LocationConfig& loc)
+void	ParserConfig::parseLocRoot(std::vector<std::string>& args, int line, LocationConfig& loc)
 {
 	if (args.size() != 1)
 		error("Directive <root> takes exactly one value", line);
 	loc.setRoot(args[0]);
 }
-void	Parser::parseLocMethods(std::vector<std::string>& args, int line, LocationConfig& loc)
+void	ParserConfig::parseLocMethods(std::vector<std::string>& args, int line, LocationConfig& loc)
 {
 	if (args.empty())
 		error("'methods' needs at least one value", line);
@@ -279,26 +279,26 @@ void	Parser::parseLocMethods(std::vector<std::string>& args, int line, LocationC
 		loc.addMethod(args[i]);
 	}
 }
-void	Parser::parseLocIndex(std::vector<std::string>& args, int line, LocationConfig& loc)
+void	ParserConfig::parseLocIndex(std::vector<std::string>& args, int line, LocationConfig& loc)
 {
 	if (args.empty())
 		error("'index' needs at least one file", line);
 	for (size_t i = 0; i < args.size(); i++)
 		loc.addIndex(args[i]);
 }
-void	Parser::parseLocAutoIndex(std::vector<std::string>& args, int line, LocationConfig& loc)
+void	ParserConfig::parseLocAutoIndex(std::vector<std::string>& args, int line, LocationConfig& loc)
 {
 	if (args.size() != 1 || (args[0] != "on" && args[0] != "ON" && args[0] != "off" && args[0] != "OFF"))
 		error("AutoIndex must be either 'on' or 'off'", line);
 	loc.setAutoIndex(args[0] == "on" || args[0] == "ON");
 }
-void	Parser::parseLocUploadDir(std::vector<std::string>& args, int line, LocationConfig& loc)
+void	ParserConfig::parseLocUploadDir(std::vector<std::string>& args, int line, LocationConfig& loc)
 {
 	if (args.size() != 1)
 		error("'upload_dir' takes exactly one value", line);
 	loc.setUploadDir(args[0]);
 }
-void	Parser::parseLocReturn(std::vector<std::string>& args, int line, LocationConfig& loc)
+void	ParserConfig::parseLocReturn(std::vector<std::string>& args, int line, LocationConfig& loc)
 {
 	if (args.size() != 2)
 		error("'return' needs a code and a target, in that order", line);
@@ -307,7 +307,7 @@ void	Parser::parseLocReturn(std::vector<std::string>& args, int line, LocationCo
 		error("Return code must be 3xx, got " + args[0], line);
 	loc.setRedirect(code, args[1]);
 }
-void	Parser::parseLocCgiExt(std::vector<std::string>& args, int line, LocationConfig& loc)
+void	ParserConfig::parseLocCgiExt(std::vector<std::string>& args, int line, LocationConfig& loc)
 {
 	if (args.size() != 2)
 		error("'cgi_ext' needs an extension and an interpreter", line);

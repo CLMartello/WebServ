@@ -1,7 +1,7 @@
 #ifndef CONFIGURATION_HPP
 #define CONFIGURATION_HPP
 
-#include "Parser.hpp"
+#include "ParserConfig.hpp"
 #include <sys/stat.h>
 #include <unistd.h>
 
