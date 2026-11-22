@@ -23,7 +23,7 @@ User must also keep in mind the following constraints:
 - A socket on <0.0.0.0:8080> receives connections for any local IP, so matching by port alone may be needed;
 - <getName()> can be empty, meaning no name.
 
-## Cmponent Interfaces
+## Component Interfaces
 
 In order to use this component, all that is required is present in "Server_Configuration/includes/Configuration.hpp". This header file contains the sum of all the includes the component possesses, avoiding verbose inclusions. It also contains a single function
 ```
