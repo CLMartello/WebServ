@@ -44,6 +44,8 @@ SRC_FILES := 	./Network/NetworkManage.cpp \
 				./HTTP/HttpRequest.cpp \
 				./HTTP/ParserUtils.cpp \
 				\
+				./FileSystem/FileSystem.cpp \
+				\
 				main.cpp
 
 ###############################################################################
