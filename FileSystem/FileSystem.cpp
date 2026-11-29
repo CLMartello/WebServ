@@ -60,6 +60,61 @@ PathType getPathType(const std::string& path)
 	return PATH_OTHER;
 }
 
+std::string getContentType(const std::string& path)
+{
+	static std::map<std::string, std::string> types;
+
+	types["html"]	= "text/html";
+	types["htm"]	= "text/html";
+	types["css"]	= "text/css";
+	types["js"]		= "application/javascript";
+	types["txt"]	= "text/plain";
+	types["png"]	= "image/png";
+	types["jpg"]	= "image/jpeg";
+	types["jpeg"]	= "image/jpeg";
+	types["gif"]	= "image/gif";
+	types["ico"]	= "image/x-icon";
+	types["pdf"]	= "application/pdf";
+
+	size_t slash = path.find_last_of('/');
+	size_t dot = path.find_last_of('.');
+	if (dot == std::string::npos || (slash != std::string::npos && dot < slash))
+		return "application/octet-stream"; //no extension
+
+	std::string ext = path.substr(dot + 1);
+	for (size_t i = 0; i < ext.size(); i++)
+		ext[i] = std::tolower(static_cast<unsigned char>(ext[i]));
+
+	std::map<std::string, std::string>::const_iterator it = types.find(ext);
+	if (it == types.end())
+		return "application/octet-stream";
+	return it->second;
+}
+
+bool readFileBinary(const std::string& path, std::string& body)
+{
+	std::ifstream file(path.c_str(), std::ios::in | std::ios::binary);
+	if (!file.is_open())
+		return false;
+	std::stringstream buffer;
+	buffer << file.rdbuf();
+	body = buffer.str();
+	return true;
+}
+
+FileResult serveFile(const std::string& path)
+{
+	FileResult res;
+	res.status = 200;
+	if (!readFileBinary(path, res.body))
+	{
+		res.status = 403;
+		return res;
+	}
+	res.contentType = getContentType(path);
+	return res;
+}
+
 static bool urlDecode(const std::string& in, std::string& out)
 {
 	out.clear();
