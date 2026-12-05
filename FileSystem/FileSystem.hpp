@@ -29,6 +29,7 @@ struct FileResult
 	int			status;
 	std::string	body;
 	std::string	contentType;
+	std::string	location;
 
 	FileResult() : status(500) {}
 };

@@ -22,31 +22,42 @@ FileResult handleFileRequest(const ServerConfig& server, const std::string& meth
 		return res;
 	}
 
+	if (loc->getRedirectCode() != 0)
+	{
+		res.status = loc->getRedirectCode();
+		res.location = loc->getRedirectTarget();
+		return res;
+	}
+
 	if (!loc->isMethodAllowed(method))
 	{
 		res.status = 405;
 		return res;
 	}
 
-	std::string path;
-	std::string query;
-	buildPath(server, *loc, uri, path, query);
-	PathType typeRes = getPathType(path);
-	if (typeRes < PATH_FILE || typeRes > PATH_DIRECTORY)
+	std::string path, query;
+	if(!buildPath(server, *loc, uri, path, query))
 	{
-		switch(typeRes)
-		{
-			case PATH_NOT_FOUND: res.status = 404; break;
-			case PATH_FORBIDDEN: res.status = 403; break;
-			default: res.status = 403;
-		}
+		res.status = 400;
+		return res;
+	}
+
+	PathType typeRes = getPathType(path);
+	if (typeRes != PATH_FILE && typeRes != PATH_DIRECTORY)
+	{
+		res.status = (typeRes == PATH_NOT_FOUND) ? 404 : 403;
 		return res;
 	}
 
 	if (method == "GET")
-		res = serveDirectory(path, uri, *loc);
+		res = (typeRes == PATH_DIRECTORY) ? serveDirectory(path, uri, *loc) : serveFile (path);
 	else if (method == "DELETE")
-		res = deleteFile(path);
+	{
+		if (typeRes == PATH_DIRECTORY)
+			res.status = 403;
+		else
+			res = deleteFile(path);
+	}
 	// else if (method == "POST")
 	// 	uploadFile();
 
@@ -118,10 +129,14 @@ FileResult deleteFile(const std::string& path)
 {
 	FileResult res;
 
-	if (std::remove(path.c_str()) != 0)
+	if (unlink(path.c_str()) == 0)
+		res.status = 204;
+	else if(errno == ENOENT)
+		res.status = 404;
+	else if (errno == EACCES || errno == EPERM || errno == EISDIR)
 		res.status = 403;
 	else
-		res.status = 204;
+		res.status = 500;
 	return res;
 }
 
