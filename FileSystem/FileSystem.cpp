@@ -1,75 +1,18 @@
 #include "FileSystem.hpp"
 
-struct dirEntry{
-	std::string	name;
-	bool		isDir;
-};
-
-static std::string htmlEscape(const std::string& str);
-static bool urlDecode(const std::string& in, std::string& out);
-static std::string urlEncode(const std::string& str);
-static bool hasDotDot(const std::string& str);
-static bool entryLess(const dirEntry& a, const dirEntry& b);
-
-FileResult handleFileRequest(const ServerConfig& server, const std::string& method, const std::string& uri)
-{
-	FileResult res;
-
-	const LocationConfig* loc = server.findLocation(uri);
-	if (!loc)
-	{
-		res.status = 404;
-		return res;
-	}
-
-	if (loc->getRedirectCode() != 0)
-	{
-		res.status = loc->getRedirectCode();
-		res.location = loc->getRedirectTarget();
-		return res;
-	}
-
-	if (!loc->isMethodAllowed(method))
-	{
-		res.status = 405;
-		return res;
-	}
-
-	std::string path, query;
-	if(!buildPath(server, *loc, uri, path, query))
-	{
-		res.status = 400;
-		return res;
-	}
-
-	PathType typeRes = getPathType(path);
-	if (typeRes != PATH_FILE && typeRes != PATH_DIRECTORY)
-	{
-		res.status = (typeRes == PATH_NOT_FOUND) ? 404 : 403;
-		return res;
-	}
-
-	if (method == "GET")
-		res = (typeRes == PATH_DIRECTORY) ? serveDirectory(path, uri, *loc) : serveFile (path);
-	else if (method == "DELETE")
-	{
-		if (typeRes == PATH_DIRECTORY)
-			res.status = 403;
-		else
-			res = deleteFile(path);
-	}
-	// else if (method == "POST")
-	// 	uploadFile();
-
-	return res;
-}
-
 FileResult serveDirectory(const std::string& path,const std::string& uri, const LocationConfig& loc)
 {
 	FileResult res;
 	res.status = 403;
-	const std::vector<std::string>& indexes = loc.getIndex();
+	
+	if (uri[uri.size() - 1] != '/' || uri.empty())
+	{
+		res.status = 301;
+		res.location = uri + "/";
+		return res;
+	}
 
+	const std::vector<std::string>& indexes = loc.getIndex();
 	for (size_t i = 0; i < indexes.size(); i++)
 	{
 		std::string wholePath = path + "/" + indexes[i];
@@ -118,7 +61,7 @@ FileResult serveFile(const std::string& path)
 	res.status = 200;
 	if (!readFileBinary(path, res.body))
 	{
-		res.status = 403;
+		res.status = (errno == ENOENT) ? 404 : 403;
 		return res;
 	}
 	res.contentType = getContentType(path);
@@ -137,6 +80,48 @@ FileResult deleteFile(const std::string& path)
 		res.status = 403;
 	else
 		res.status = 500;
+	return res;
+}
+
+FileResult uploadFile(const LocationConfig& loc, const std::string& name, const std::string& body)
+{
+	FileResult res;
+
+	const std::string& dir = loc.getUploadDir();
+	if (dir.empty())
+	{
+		res.status = 403;
+		return res;
+	}
+
+	if (name.empty() || name == "." || name == ".." || name.find('/') != std::string::npos || name.find('\0') != std::string::npos)
+	{
+		res.status = 400;
+		return res;
+	}
+
+	const std::string full = dir + "/" + name;
+	if (getPathType(full) != PATH_NOT_FOUND)
+	{
+		res.status = 409; //file must not already exist.
+		return res;
+	}
+
+	std::ofstream out(full.c_str(), std::ios::out | std::ios::binary);
+	if (!out.is_open())
+	{
+		res.status = (errno == EACCES) ? 403 : 500;// EACCES means FORBIDDEN. 500 means internal error
+		return res;
+	}
+	out.write(body.data(), static_cast<std::streamsize>(body.size()));
+	out.close();
+	if (out.fail())
+	{
+		res.status = 500;
+		return res;
+	}
+
+	res.status = 201;
 	return res;
 }
 
@@ -234,7 +219,7 @@ bool readFileBinary(const std::string& path, std::string& body)
 }
 
 // Utils
-static std::string htmlEscape(const std::string& str)
+std::string htmlEscape(const std::string& str)
 {
 	std::string out;
 	for (size_t i = 0; i < str.size(); i++)
@@ -252,7 +237,7 @@ static std::string htmlEscape(const std::string& str)
 	return out;
 }
 
-static bool urlDecode(const std::string& in, std::string& out)
+bool urlDecode(const std::string& in, std::string& out)
 {
 	out.clear();
 	for (size_t i = 0; i < in.size(); i++)
@@ -277,7 +262,7 @@ static bool urlDecode(const std::string& in, std::string& out)
 	return true;
 }
 
-static std::string urlEncode(const std::string& str)
+std::string urlEncode(const std::string& str)
 {
 	static const char* hex = "0123456789ABCDEF";
 	std::string out;
@@ -298,7 +283,7 @@ static std::string urlEncode(const std::string& str)
 }
 
 //check if a segment between slashes is just a "..", which would be a security vulnerability
-static bool hasDotDot(const std::string& str)
+bool hasDotDot(const std::string& str)
 {
 	size_t start = 0;
 	while (start <= str.size())
@@ -313,7 +298,7 @@ static bool hasDotDot(const std::string& str)
 	return false;
 }
 
-static bool entryLess(const dirEntry& a, const dirEntry& b)
+bool entryLess(const dirEntry& a, const dirEntry& b)
 {
 	if (a.isDir != b.isDir)
 		return a.isDir;

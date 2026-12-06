@@ -7,7 +7,7 @@ CFLAGS = -Wall -Wextra -Werror -std=c++98
 
 CC = c++
 
-PARAM:= ./config_files/test.config
+PARAM:= ./config_files/standard.config
 
 ###############################################################################
 #                                    Flags                                    #
@@ -45,6 +45,7 @@ SRC_FILES := 	./Network/NetworkManage.cpp \
 				./HTTP/ParserUtils.cpp \
 				\
 				./FileSystem/FileSystem.cpp \
+				./FileSystem/FileSysInterface.cpp \
 				\
 				main.cpp
 

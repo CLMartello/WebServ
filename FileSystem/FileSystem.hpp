@@ -34,24 +34,30 @@ struct FileResult
 	FileResult() : status(500) {}
 };
 
-// This function is supposed to be the single interface of this component. Through this the event loop
-// can request anything from the FileSystem and obtain statuses, type of content and the actual body if the response
-FileResult		handleFileRequest(const ServerConfig& server, const std::string& method, const std::string& uri);
+struct dirEntry{
+	std::string	name;
+	bool		isDir;
+};
 
 // main functions
 FileResult		serveDirectory(const std::string& path, const std::string& uri, const LocationConfig& loc);
 FileResult		serveFile(const std::string& path);
 FileResult		deleteFile(const std::string& path);
+FileResult		uploadFile(const LocationConfig& loc, const std::string& name, const std::string& body);
 
 // Path functions
-
-	// returns FALSE if the URI is malformed or not safe, TRUE otherwise
-	// On success, <path> holds the file path and <query> holds the query
 bool			buildPath(const ServerConfig& server, const LocationConfig& loc, const std::string& uri,
-					std::string& path, std::string& query);
+						std::string& path, std::string& query);// returns FALSE if the URI is malformed or not safe, TRUE otherwise.On success, <path> holds the file path and <query> holds the query
 PathType		getPathType(const std::string& path);
 
 // Misc
 std::string		getContentType(const std::string& path);
 bool			readFileBinary(const std::string& path, std::string& body);
+
+// Utils
+std::string		htmlEscape(const std::string& str);
+bool			urlDecode(const std::string& in, std::string& out);
+std::string		urlEncode(const std::string& str);
+bool			hasDotDot(const std::string& str);
+bool			entryLess(const dirEntry& a, const dirEntry& b);//orders entries alphabetically
 #endif
