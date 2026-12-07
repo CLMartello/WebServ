@@ -12,7 +12,7 @@ static void	validateAllServers(const std::vector<ServerConfig>& servers);
 std::vector<ServerConfig>	getAllServers(const std::string& config_file)
 {
 	std::vector<Token> tokens = tokenize(readFile(config_file));
-	Parser parser(tokens);
+	ParserConfig parser(tokens);
 	std::vector<ServerConfig> servers = parser.parse();
 	validateAllServers(servers);
 	return (servers);

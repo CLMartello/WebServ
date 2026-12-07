@@ -1,5 +1,5 @@
-#ifndef PARSER_HPP
-#define PARSER_HPP
+#ifndef PARSERCONFIG_HPP
+#define PARSERCONFIG_HPP
 
 #include <vector>
 #include <string>
@@ -7,12 +7,12 @@
 #include "ServerConfig.hpp"
 
 
-class Parser {
+class ParserConfig {
 public:
-	Parser(const std::vector<Token>& tokens);
-	Parser(const Parser& other);
-	Parser& operator=(const Parser& other);
-	~Parser();
+	ParserConfig(const std::vector<Token>& tokens);
+	ParserConfig(const ParserConfig& other);
+	ParserConfig& operator=(const ParserConfig& other);
+	~ParserConfig();
 
 	std::vector<ServerConfig> parse();
 

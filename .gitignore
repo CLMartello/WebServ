@@ -1,5 +1,3 @@
 build/
-webserv
 WebServer
 *.o
-build
