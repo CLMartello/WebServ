@@ -70,8 +70,8 @@ void HttpResponse::setHttpErrorResponse(int errorNumber, const HttpRequest& requ
 
 void HttpResponse::setHttpRedirectResponse(const HttpRequest& request, const LocationConfig& config)
 {
-    _errorStatusCode = config._redirectCode;
-    setHeader("Location", config._redirectTarget);
+    _errorStatusCode = config.getRedirectCode();
+    setHeader("Location", config.getRedirectTarget());
     setHeader("Content-Length", "0");
 
     if (request.getCloseConnection())

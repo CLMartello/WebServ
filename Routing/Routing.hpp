@@ -4,7 +4,7 @@
 
 # include "../HTTP/HttpRequest.hpp"
 # include "../Responses/HttpResponse.hpp"
-# include "LocationConfig.hpp"
+# include "../Server_Configuration/includes/LocationConfig.hpp"
 
 # include <string>
 # include <vector>
