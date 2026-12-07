@@ -34,6 +34,9 @@ SRC_FILES := 	./Network/NetworkManage.cpp \
 				./HTTP/HttpRequest.cpp \
 				./HTTP/ParserUtils.cpp \
 				\
+				./FileSystem/FileSystem.cpp \
+				./FileSystem/FileSysInterface.cpp \
+				\
 				main.cpp
 
 src = ./Network/NetworkManage.cpp \
@@ -68,7 +71,7 @@ all: $(BUILD_DIR) $(NAME_1)
 $(BUILD_DIR):
 	@mkdir -p $@
 	@echo "$(GREEN)Creating$(RESET) $(BUILD_DIR)"
-	@echo "$(GREEN)Compiled objects$(RESET)"
+	@echo "$(GREEN)Compiling objects$(RESET)"
 
 ###############################################################################
 #                        Compile objects into /build                          #
@@ -88,7 +91,7 @@ $(NAME_1): $(OBJ_FILES)
 #                       Run with Standard Config                              #
 ###############################################################################
 run: $(NAME_1) $(PARAM)
-	@echo "$(YELLOW)Running with $(RESET)test.config"
+	@echo "$(YELLOW)Running with $(RESET)$(PARAM)"
 	@./$(NAME_1) $(PARAM)
 
 ###############################################################################
@@ -98,7 +101,7 @@ valgrind: $(NAME_1) $(PARAM)
 	@echo "$(YELLOW)Running on Valgrind$(RESET)"
 	@valgrind --leak-check=full \
 	--show-leak-kinds=all \
-	./$(NAME_1)
+	./$(NAME_1) $(PARAM)
 
 ###############################################################################
 #                                 Sanitizer                                   #
