@@ -4,14 +4,7 @@
 
 # include <string>
 
-#define CRFL  "\r\n"
-
-enum method {
-    UNKNOWN,
-    GET,
-    POST,
-    DELETE
-};
+static const char* CRLF = "\r\n";
 
 enum parsingStatus {
     INCOMPLETE,
@@ -20,12 +13,12 @@ enum parsingStatus {
 };
 
 struct RequestLine {
-    method      _method;
+    std::string _method;
     std::string _target; 
     std::string _httpVersion;
 
     RequestLine()
-        : _method(UNKNOWN), _target(), _httpVersion() {}
+        : _method(), _target(), _httpVersion() {}
 };
 
 struct Header {

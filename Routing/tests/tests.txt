@@ -1,0 +1,127 @@
+    // Test 1: GET /
+    test1.setRequest("GET", "/", "HTTP/1.1");
+    test1.setHeader("Host", "hub.local");
+
+    // Test 2: GET /index.html
+    test2.setRequest("GET", "/index.html", "HTTP/1.1");
+    test2.setHeader("Host", "hub.local");
+
+    // Test 3: GET / (with query parameters)
+    test3.setRequest("GET", "/?name=test&value=123", "HTTP/1.1");
+    test3.setHeader("Host", "hub.local");
+
+    // Test 4: GET /index.html (with query parameters)
+    test4.setRequest("GET", "/index.html?page=1&sort=asc", "HTTP/1.1");
+    test4.setHeader("Host", "hub.local");
+
+    // Test 5: POST with text/plain
+    test5.setRequest("POST", "/uploads", "HTTP/1.1");
+    test5.setHeader("Host", "hub.local");
+    test5.setHeader("Content-Type", "text/plain");
+    test5.setHeader("Content-Length", "11");
+    test5.setBody("hello world", 11);
+
+    // Test 6: POST with application/json
+    test6.setRequest("POST", "/uploads", "HTTP/1.1");
+    test6.setHeader("Host", "hub.local");
+    test6.setHeader("Content-Type", "application/json");
+    test6.setHeader("Content-Length", "27");
+    test6.setBody("{\"name\":\"test\",\"id\":123}", 24);
+
+    // Test 7: POST with a larger body
+    test7.setRequest("POST", "/uploads", "HTTP/1.1");
+    test7.setHeader("Host", "hub.local");
+    test7.setHeader("Content-Type", "text/plain");
+    test7.setHeader("Content-Length", "36");
+    test7.setBody("This is a larger upload test body.", 34);
+
+    // Test 8: POST to a nested upload path
+    test8.setRequest("POST", "/uploads/test.txt", "HTTP/1.1");
+    test8.setHeader("Host", "hub.local");
+    test8.setHeader("Content-Type", "text/plain");
+    test8.setHeader("Content-Length", "11");
+    test8.setBody("hello world", 11);
+
+    // Test 9: DELETE a file
+    test9.setRequest("DELETE", "/uploads/test.txt", "HTTP/1.1");
+    test9.setHeader("Host", "hub.local");
+
+    // Test 10: DELETE another file
+    test10.setRequest("DELETE", "/uploads/image.png", "HTTP/1.1");
+    test10.setHeader("Host", "hub.local");
+
+    // Test 11: DELETE a nested file
+    test11.setRequest("DELETE", "/uploads/folder/test.txt", "HTTP/1.1");
+    test11.setHeader("Host", "hub.local");
+
+
+    // Test 12: GET CGI script
+    test12.setRequest("GET", "/cgi-bin/test.py", "HTTP/1.1");
+    test12.setHeader("Host", "hub.local");
+
+    // Test 13: GET CGI with query parameters
+    test13.setRequest("GET", "/cgi-bin/test.py?name=John&age=25", "HTTP/1.1");
+    test13.setHeader("Host", "hub.local");
+
+    // Test 14: POST CGI with text/plain
+    test14.setRequest("POST", "/cgi-bin/test.py", "HTTP/1.1");
+    test14.setHeader("Host", "hub.local");
+    test14.setHeader("Content-Type", "text/plain");
+    test14.setHeader("Content-Length", "11");
+    test14.setBody("hello world", 11);
+
+    // Test 15: POST CGI with application/x-www-form-urlencoded
+    test15.setRequest("POST", "/cgi-bin/test.py", "HTTP/1.1");
+    test15.setHeader("Host", "hub.local");
+    test15.setHeader("Content-Type", "application/x-www-form-urlencoded");
+    test15.setHeader("Content-Length", "20");
+    test15.setBody("name=John&age=25", 16);
+
+    // Test 16: POST CGI with query parameters
+    test16.setRequest("POST", "/cgi-bin/test.py?mode=debug", "HTTP/1.1");
+    test16.setHeader("Host", "hub.local");
+    test16.setHeader("Content-Type", "text/plain");
+    test16.setHeader("Content-Length", "4");
+    test16.setBody("test", 4);
+
+    // Test 17: GET redirect
+    test17.setRequest("GET", "/old-page", "HTTP/1.1");
+    test17.setHeader("Host", "hub.local");
+
+    // Test 18: GET redirect with trailing slash
+    test18.setRequest("GET", "/old-page/", "HTTP/1.1");
+    test18.setHeader("Host", "hub.local");
+
+    // Test 19: GET redirect with query parameters
+    test19.setRequest("GET", "/old-page?source=homepage", "HTTP/1.1");
+    test19.setHeader("Host", "hub.local");
+
+        // Test 20: Root location
+    test20.setRequest("GET", "/", "HTTP/1.1");
+    test20.setHeader("Host", "hub.local");
+
+    // Test 21: Upload location
+    test21.setRequest("POST", "/uploads", "HTTP/1.1");
+    test21.setHeader("Host", "hub.local");
+    test21.setHeader("Content-Length", "4");
+    test21.setBody("test", 4);
+
+    // Test 22: Upload subpath
+    test22.setRequest("POST", "/uploads/file.txt", "HTTP/1.1");
+    test22.setHeader("Host", "hub.local");
+    test22.setHeader("Content-Length", "4");
+    test22.setBody("test", 4);
+
+    // Test 23: CGI location
+    test23.setRequest("GET", "/cgi-bin/test.py", "HTTP/1.1");
+    test23.setHeader("Host", "hub.local");
+
+    // Test 24: CGI subpath
+    test24.setRequest("GET", "/cgi-bin/folder/test.py", "HTTP/1.1");
+    test24.setHeader("Host", "hub.local");
+
+    // Test 25: Redirect location
+    test25.setRequest("GET", "/old-page", "HTTP/1.1");
+    test25.setHeader("Host", "hub.local");
+
+    

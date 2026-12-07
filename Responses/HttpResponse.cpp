@@ -1,13 +1,9 @@
 #include "HttpResponse.hpp"
 
-
-    std::string statusLine;
-    std::vector<Header> _headers;
-    std::string _body;
-
-
 HttpResponse::HttpResponse()
-    : _statusLine("HTTP/1.1 ")
+    :   _httpVersion("HTTP/1.1"),
+        _errorStatusCode(200),
+        _statusLineMessage("OK")
 {
 }
 
@@ -15,68 +11,121 @@ HttpResponse::~HttpResponse() {}
 
 void HttpResponse::printHttpResponse()
 {
-    std::cout << std::endl;
-    std::cout << "HTTP Response" << std::endl;
-    std::cout << _statusLine << std::endl;
-    if (_headers.size() > 1)
-    {
-        for (size_t i = 0; i < _headers.size(); i++)
-            std::cout << _headers[i].name << ": " << _headers[i].value << std::endl;
-    }
-    std::cout << std::endl;
-    std::cout << _body << std::endl;
+    std::cout << _finalResponse << std::endl;
 }
 
-static std::string toString(size_t value)
+static std::string intToString(int number)
 {
-    std::ostringstream oss;
-    oss << value;
-    return oss.str();
+    std::ostringstream ss;
+    ss << number;
+    return (ss.str());
 }
 
-
-void HttpResponse::setHttpErrorResponse(int errorNumber)
+void HttpResponse::setHeader(std::string name, std::string value)
 {
     Header header;
 
-    switch(errorNumber)
+    header.name = name;
+    header.value = value;
+
+    _headers.push_back(header);
+}
+
+void HttpResponse::setBody(std::string body)
+{
+    _body.append(body);
+}
+
+void HttpResponse::setContentLengthAndConnection(const HttpRequest& request)
+{
+    setHeader("Content-Length", intToString(_body.size()));
+
+    if (request.getCloseConnection())
+        setHeader("Connection", "close");
+
+    createFinalResponse();
+}
+
+void HttpResponse::setHttpErrorResponse(int errorNumber, const HttpRequest& request)
+{
+    if (errorNumber == 400)
+        _statusLineMessage = "Bad Request";
+    else if (errorNumber == 404)
+        _statusLineMessage = "Not Found";
+    else if (errorNumber == 405)
+        _statusLineMessage = "Method Not Allowed";
+    else if (errorNumber == 413)
+        _statusLineMessage = "Content Too Large";
+    else if (errorNumber == 501)
+        _statusLineMessage = "Not Implemented";
+    else if (errorNumber == 505)
+        _statusLineMessage = "HTTP Version Not Supported";
+
+    _errorStatusCode = errorNumber;
+    setBody(intToString(_errorStatusCode) + " " + _statusLineMessage);
+
+    setHeader("Content-Type", "text/plain; charset=utf-8");
+    setContentLengthAndConnection(request);
+}
+
+void HttpResponse::setHttpRedirectResponse(const HttpRequest& request, const LocationConfig& config)
+{
+    _errorStatusCode = config._redirectCode;
+    setHeader("Location", config._redirectTarget);
+    setHeader("Content-Length", "0");
+
+    if (request.getCloseConnection())
+        setHeader("Connection", "close");
+
+    createFinalResponse();
+}
+
+void HttpResponse::setHttpUploadResponse(std::string location, const HttpRequest& request)
+{
+    _errorStatusCode = 201;
+    _statusLineMessage = "Created";
+
+    setHeader("Location", location);
+    setHeader("Content-Type:", "text/plain");
+    setBody("File uploaded");
+    setContentLengthAndConnection(request);
+}
+
+void HttpResponse::setHttpDeleteResponse(const HttpRequest& request)
+{
+    _errorStatusCode = 204;
+    _statusLineMessage = "No Content";
+
+    if (request.getCloseConnection())
+        setHeader("Connection", "close");
+
+    createFinalResponse();
+}
+
+void HttpResponse::setHttpStaticResponse(int statusCode, std::string contentType, std::string body, const HttpRequest& request)
+{
+    _errorStatusCode = statusCode;
+    setHeader("Content-Type", contentType);
+    setBody(body);
+    setContentLengthAndConnection(request);
+}
+
+//setHttpCgiResponse()
+
+void HttpResponse::createFinalResponse()
+{
+    _finalResponse.append(_httpVersion + " " +
+                        intToString(_errorStatusCode) + " " + 
+                        _statusLineMessage + CRLF);
+    for (size_t i = 0; i < _headers.size(); i++)
     {
-        case 501:
-        {
-            _body.append("Not Implemented");
-            break;
-        }
-        case 505:
-        {
-            _body.append("HTTP Version Not Supported");
-            break;
-        }
-        case 413:
-        {
-            _body.append("Content Too Large");
-            break;
-        }
-        default:
-        {
-            _body.append("Bad Request");
-        }
+        _finalResponse.append(_headers[i].name + ": " + _headers[i].value + CRLF);
     }
-    
-    _statusLine.append(toString(errorNumber) + " " + _body);
-
-    header.name = "Content-Type";
-    header.value = "text/plain; charset=utf-8";
-    _headers.push_back(header);
-
-    header.name = "Content-Length";
-    header.value = toString(_body.size());
-    _headers.push_back(header);
-
+    _finalResponse.append(CRLF + _body);
     printHttpResponse();
 }
 
-// void HttpResponse::setHttpResponse(HttpRequest request)
-// {
-
-    
-// }
+const std::string HttpResponse::getFinalResponse() const
+{
+    return (_finalResponse);
+}

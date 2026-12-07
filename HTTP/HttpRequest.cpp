@@ -1,5 +1,3 @@
-//CRFL = carriage rturn line feed, \r\n
-
 #include "HttpRequest.hpp"
 #include <iostream>
 
@@ -30,12 +28,12 @@ void HttpRequest::setPathAndQuery()
 
     if (posQuery == std::string::npos)
     {
-        _uri = target;
+        _path = target;
         _query.clear();
     }
     else
     {
-        _uri = target.substr(0, posQuery);
+        _path = target.substr(0, posQuery);
         _query = target.substr(posQuery + 1);
     }
 }
@@ -55,12 +53,7 @@ void HttpRequest::setConnection()
 
 void HttpRequest::setRequest(std::string method, std::string target, std::string version)
 {
-    if (method == "GET")
-        _request._method = GET;
-    else if (method == "POST")
-        _request._method = POST;
-    else if (method == "DELETE")
-        _request._method = DELETE;
+    _request._method = method;
     _request._target = target;
     _request._httpVersion = version;
     setPathAndQuery();
@@ -77,26 +70,68 @@ void HttpRequest::setHeader(std::string name, std::string value)
     setConnection();
 }
 
-void HttpRequest::printHttpRequestBody()
-{
-    std::cout << "This is the method: "<< _request._method << std::endl;
-    std::cout << "This is the target: "<< _request._target << std::endl;
-    std::cout << "This is the version: "<< _request._httpVersion << std::endl;
-    if (_headers.size() > 0)
-    {
-        for (size_t i = 0; i < _headers.size(); i++)
-        {
-            std::cout << "This is the header name[" << i << "]: " << _headers[i].name << std::endl;
-            std::cout << "This is the header value[" << i << "]: " << _headers[i].value << std::endl;
-        }
-    }
-    std::cout << "This is the URI: "<< _uri << std::endl;
-    std::cout << "This is the query: "<< _query << std::endl;
-    std::cout << "This is the body: "<< _body << std::endl;
-    std::cout << "This is the connection (0 is open and 1 is close): " << _closeConnection << std::endl;
-}
+// void HttpRequest::printHttpRequestBody()
+// {
+//     std::cout << "This is the method: "<< _request._method << std::endl;
+//     std::cout << "This is the target: "<< _request._target << std::endl;
+//     std::cout << "This is the version: "<< _request._httpVersion << std::endl;
+//     if (_headers.size() > 0)
+//     {
+//         for (size_t i = 0; i < _headers.size(); i++)
+//         {
+//             std::cout << "This is the header name[" << i << "]: " << _headers[i].name << std::endl;
+//             std::cout << "This is the header value[" << i << "]: " << _headers[i].value << std::endl;
+//         }
+//     }
+//     std::cout << "This is the URI: "<< _path << std::endl;
+//     std::cout << "This is the query: "<< _query << std::endl;
+//     std::cout << "This is the body: "<< _body << std::endl;
+//     std::cout << "This is the connection (0 is open and 1 is close): " << _closeConnection << std::endl;
+// }
 
 void HttpRequest::setBody(std::string body, size_t size)
 {
     _body.append(body, 0, size);
+}
+
+const std::string& HttpRequest::getMethod() const
+{
+    return (_request._method);
+}
+
+const std::vector<Header>& HttpRequest::getHeaders() const
+{
+    return (_headers);
+}
+
+const std::string& HttpRequest::getPath() const
+{
+    return (_path);
+}
+
+const std::string& HttpRequest::getQuery() const
+{
+    return (_query);
+}
+
+const std::string& HttpRequest::getBody() const
+{
+    return (_body);
+}
+
+bool HttpRequest::getCloseConnection() const
+{
+    return (_closeConnection);
+}
+
+void HttpRequest::resetHttpRequest()
+{
+    _request._method.clear();
+    _request._target.clear();
+    _request._httpVersion.clear();
+    _headers.clear();
+    _path.clear();
+    _query.clear();
+    _body.clear();
+    _closeConnection = false;
 }
