@@ -46,19 +46,16 @@ ssize_t	EventLoop::accionForRead(int clientFd)
     std::cout.write(buffer, bytes);
     std::cout << RESET;
 
-	ParseResult result = getClient(clientFd).getParser().parse(buffer, bytes);
-	if (result._parsingStatus == COMPLETE)
+	ParseResult result = getClient(clientFd).getParser().parse(getClient(clientFd), buffer, bytes);
+	if (result._parsingStatus == COMPLETE || result._parsingStatus == ERROR)
 	{
-		std::string response =
-			"HTTP/1.1 200 OK\r\n"
-			"Content-Type: text/plain\r\n"
-			"Content-Length: 3\r\n"
-			"Connection: keep-alive\r\n"
-			"\r\n"
-			"OK\n";
+		std::string response = getClient(clientFd).getHttpResponse().getFinalResponse();
+		// Once it’s complete, I return whatever I’m told to, as a string or bits. (CARO)
 
 		// Responsibility of the EventLoop
 		ssize_t sent = send(clientFd, response.c_str(), response.size(), 0);
+		//if closeConnection == TRUE
+
 		if (sent == -1)
 			std::cerr << "Error sending response" << std::endl;
 	}

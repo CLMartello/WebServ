@@ -1,4 +1,5 @@
 #include "Routing.hpp"
+#include "../EventLoop/ClientRequest.hpp"
 
 Routing::Routing()
     : _errorStatusCode(200)
@@ -45,10 +46,8 @@ static bool matchMethod(const std::string& requestMethod, const std::vector<std:
     return (false);
 }
 
-void Routing::routeErrorHandler(int errorNumber, const HttpRequest& request, const std::vector<std::string>& locationMethods)
+void Routing::routeErrorHandler(HttpResponse &errorResponse, int errorNumber, const HttpRequest& request, const std::vector<std::string>& locationMethods)
 {
-    HttpResponse errorResponse;
-
     _errorStatusCode = errorNumber;
     _action = "ERROR";
     
@@ -68,28 +67,31 @@ void Routing::routeErrorHandler(int errorNumber, const HttpRequest& request, con
     errorResponse.setHttpErrorResponse(errorNumber, request);
 }
 
-void Routing::defineAction(const HttpRequest& request, const LocationConfig& config)
+void Routing::defineAction(ClientRequest& client, const LocationConfig& config)
 {
-    (void)*&config;
-    std::string method = request.getMethod();
+    const HttpRequest& request = client.getHttpRequest();
+    HttpResponse& fileResponse = client.getHttpResponse();
+    const std::string& method = request.getMethod();
+    FileResult file;
 
-    if (method == "POST")
-        _action = "UPLOAD";
-    else if (method == "DELETE")
-        _action = "DELETE";
-    else if (method == "GET")
-        _action = "STATIC";
+    if (method == "GET" || method == "DELETE")
+        file = handleFileRequest(config, method, request.getPath(), "");
+    else if (method == "POST")
+        file = handleFileRequest(config, method, request.getPath(), request.getBody());
 
-    //Filesystem routeToFilesystem;
-    //routeToFilesystem.doSomething(request, locatioConfig, this);
+    if (file.status >= 400)
+        fileResponse.setHttpErrorResponse(file.status, request);
+    else if (method == "GET" && file.status == 200)
+        fileResponse.setHttpStaticResponse(file.status, file.contentType, file.body, request);
+    else if (method == "POST" && file.status == 201)
+        fileResponse.setHttpUploadResponse(file.location, request);
+    else if (method == "DELETE" && file.status == 204)
+        fileResponse.setHttpDeleteResponse(request);
 }
 
-void Routing::handleRedirect(const HttpRequest& request, const LocationConfig& config)
+void Routing::handleRedirect(HttpResponse& redirectResponse, const HttpRequest& request, const LocationConfig& config)
 {
     _action = "REDIRECT";
-    //printRoutingObject();
-    
-    HttpResponse redirectResponse;
     redirectResponse.setHttpRedirectResponse(request, config);
 }
 
@@ -98,9 +100,8 @@ void Routing::handleCGI(const HttpRequest& request, const LocationConfig& config
     (void)*&request;
     (void)*&config;
     _action = "CGI";
-    //printRoutingObject();
     //CGI routeToCgi;
-    //routeToCgi.doSomething(request, locationConfig, this);
+    //routeToCgi.doSomething(request, locationConfig);
 }
 
 bool Routing::defineCGI(std::map<std::string, std::string> cgiConfig)
@@ -124,43 +125,32 @@ void Routing::routingReset()
     _errorStatusCode = 200;
 }
 
-// void Routing::printRoutingObject()
-// {
-//     std::cout << "The error code is: " << _errorStatusCode << std::endl;
-//     std::cout << std::endl;
-//     std::cout << "The action is: " << _action << std::endl;
-//     std::cout << "The route root is: " << _routeRoot << std::endl;
-//     std::cout << "The request path is: " << _requestPath << std::endl;
-//     std::cout << std::endl;
-//     std::cout << "--------------****--------------" << std::endl;
-//     std::cout << std::endl;
-// }
-
-void Routing::route(const HttpRequest& request, const std::vector<LocationConfig>& config)
+void Routing::route(ClientRequest& client, const std::vector<LocationConfig>& config)
 {
+    const HttpRequest& request = client.getHttpRequest(); 
+
     _requestPath = request.getPath();
     size_t posConfig = matchPath(_requestPath, config);
     
     if (posConfig == std::string::npos)
-        return (routeErrorHandler(404, request, std::vector<std::string>()));
+        return (routeErrorHandler(client.getHttpResponse(), 404, request, std::vector<std::string>()));
     
     _routeRoot = config[posConfig].getRoot();
 
     if (config[posConfig].getRedirectCode() != 0 &&
         !config[posConfig].getRedirectTarget().empty()
     )
-        return (handleRedirect(request, config[posConfig]));
+        return (handleRedirect(client.getHttpResponse(), request, config[posConfig]));
 
     std::string method = request.getMethod();
     if (!matchMethod(method, config[posConfig].getMethods()))
-        return (routeErrorHandler(405, request, config[posConfig].getMethods()));
+        return (routeErrorHandler(client.getHttpResponse(), 405, request, config[posConfig].getMethods()));
 
     if (_requestPath.rfind(".") != std::string::npos && 
         defineCGI(config[posConfig].getCgi()))
         return (handleCGI(request, config[posConfig]));
 
-    defineAction(request, config[posConfig]);
-    //printRoutingObject();
+    defineAction(client, config[posConfig]);
 }
 
 

@@ -7,6 +7,7 @@
 # include "ParserUtils.hpp"
 # include "../Responses/HttpResponse.hpp"
 # include "../Routing/Routing.hpp"
+# include "../EventLoop/ClientRequest.hpp"
 
 # include <string>
 # include <iostream>
@@ -14,6 +15,8 @@
 # include <climits>
 # include <cerrno>
 # include <set>
+
+class ClientRequest;
 
 class Parser {
 public:
@@ -31,7 +34,7 @@ public:
     Parser();
     ~Parser();
 
-    ParseResult parse(const char* bytes, std::size_t size);
+    ParseResult parse(ClientRequest &client, const char* bytes, std::size_t size);
 
 private:
     HttpRequest _httpRequest;
