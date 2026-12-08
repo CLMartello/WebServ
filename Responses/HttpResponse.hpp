@@ -6,7 +6,7 @@
 # include "../HTTP/HttpRequest.hpp"
 # include "../HTTP/HttpTypes.hpp"
 # include "../HTTP/ParserUtils.hpp"
-# include "../Routing/LocationConfig.hpp"
+# include "../Server_Configuration/includes/LocationConfig.hpp"
 # include "../Routing/Routing.hpp"
 
 # include <string>

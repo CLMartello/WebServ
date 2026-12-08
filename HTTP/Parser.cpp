@@ -43,7 +43,6 @@ ParseResult Parser::parse(const char* bytes, std::size_t size)
         HttpRequest currentRequest;
 
         _result._parsingStatus = COMPLETE;
-        //_httpRequest.printHttpRequestBody();
         currentRequest = getHttpRequest();
         //Routing routeRequest;
         //routeRequest.route(currentRequest, config.getConfig());
