@@ -14,7 +14,7 @@ size_t Routing::matchPath(const std::string& requestPath, const std::vector<Loca
 
     for (size_t i = 0; i < location.size(); i++)
     {
-        std::string locationPath = location[i]._path;
+        std::string locationPath = location[i].getPath();
         bool matches = false;
 
         if (locationPath == "/")
@@ -144,19 +144,19 @@ void Routing::route(const HttpRequest& request, const std::vector<LocationConfig
     if (posConfig == std::string::npos)
         return (routeErrorHandler(404, request, std::vector<std::string>()));
     
-    _routeRoot = config[posConfig]._root;
+    _routeRoot = config[posConfig].getRoot();
 
-    if (config[posConfig]._redirectCode != 0 &&
-        !config[posConfig]._redirectTarget.empty()
+    if (config[posConfig].getRedirectCode() != 0 &&
+        !config[posConfig].getRedirectTarget().empty()
     )
         return (handleRedirect(request, config[posConfig]));
 
     std::string method = request.getMethod();
-    if (!matchMethod(method, config[posConfig]._methods))
-        return (routeErrorHandler(405, request, config[posConfig]._methods));
+    if (!matchMethod(method, config[posConfig].getMethods()))
+        return (routeErrorHandler(405, request, config[posConfig].getMethods()));
 
     if (_requestPath.rfind(".") != std::string::npos && 
-        defineCGI(config[posConfig]._cgi))
+        defineCGI(config[posConfig].getCgi()))
         return (handleCGI(request, config[posConfig]));
 
     defineAction(request, config[posConfig]);

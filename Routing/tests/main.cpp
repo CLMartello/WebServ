@@ -1,6 +1,6 @@
 #include "../Routing.hpp"
 #include "../../HTTP/HttpRequest.hpp"
-#include "../LocationConfig.hpp"
+#include "../../LocationConfig.hpp"
 
 int main(void)
 {
