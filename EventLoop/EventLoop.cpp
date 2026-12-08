@@ -1,14 +1,14 @@
 
 #include "EventLoop/EventLoop.hpp"
 
-ElentLoop::ElentLoop()
+EventLoop::EventLoop()
 {};
 
-ElentLoop::ElentLoop(std::vector<ServerConfig> config, NetworkManage network) 
+EventLoop::EventLoop(std::vector<ServerConfig> config, NetworkManage network) 
 	: _config(config), _network(network)
 {};
 
-ElentLoop& ElentLoop::operator=(const ElentLoop& other)
+EventLoop& EventLoop::operator=(const EventLoop& other)
 {
 	if (this != &other)
 	{
@@ -18,21 +18,21 @@ ElentLoop& ElentLoop::operator=(const ElentLoop& other)
 	return (*this);
 }
 
-ElentLoop::~ElentLoop()
+EventLoop::~EventLoop()
 {};
 
-ClientRequest&	ElentLoop::getClient(int id)
+ClientRequest&	EventLoop::getClient(int id)
 {
 	for (size_t i = 0; i < _clientsRequest.size(); i++)
 	{
 		if (_clientsRequest[i].getId() == id)
 			return (_clientsRequest[i]);
 	}
-	throw std::runtime_error("There is no client with this ID"); 
+	throw std::runtime_error("[EventLoop] There is no client with this ID"); 
 }
 
 
-ssize_t	ElentLoop::accionForRead(int clientFd)
+ssize_t	EventLoop::accionForRead(int clientFd)
 {
 	char buffer[4096];
 
@@ -42,9 +42,9 @@ ssize_t	ElentLoop::accionForRead(int clientFd)
 		return (bytes);
 
 	// I carry out all kinds of actions. (CARO | ADE)
-	std::cout << "Client FD: " << clientFd << std::endl;
+	std::cout << BLUE;
     std::cout.write(buffer, bytes);
-    std::cout << std::endl;
+    std::cout << RESET;
 
 	ParseResult result = getClient(clientFd).getParser().parse(getClient(clientFd), buffer, bytes);
 	if (result._parsingStatus == COMPLETE || result._parsingStatus == ERROR)

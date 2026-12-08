@@ -1,7 +1,7 @@
 
 #include "EventLoop/EventLoop.hpp"
 
-void ElentLoop::createPoll()
+void EventLoop::createPoll()
 {
 	for (size_t i=0; i < _network.getSockets().size(); i++)
 	{
@@ -16,7 +16,7 @@ void ElentLoop::createPoll()
 	}
 }
 
-void ElentLoop::acceptPoll()
+void EventLoop::acceptPoll()
 {
 	// create poll fileDescriptors
 	createPoll();
@@ -25,7 +25,7 @@ void ElentLoop::acceptPoll()
 	while (true)
     {
 		// Read Poll
-		std::cout << "Waiting for connections..." << std::endl << std::endl ;
+		std::cout << GREEN << "\nWaiting for connections...\n" << RESET;
         int ready = poll(&_fdsPoll[0], _fdsPoll.size(), -1);
         if (ready == -1)
             throw std::runtime_error("Poll error");
@@ -34,7 +34,7 @@ void ElentLoop::acceptPoll()
         {
             if (_fdsPoll[i].revents & POLLIN)
             {
-                std::cout << "->Activity in FD: " << _fdsPoll[i].fd << std::endl;
+                std::cout << "\n->Activity in FD: " << _fdsPoll[i].fd << std::endl;
 				if (i < serversCount)
                 	acceptConnectionWithPoll(_fdsPoll[i].fd);
 				else
@@ -51,7 +51,7 @@ void ElentLoop::acceptPoll()
 	}
 }
 
-void ElentLoop::acceptConnectionWithPoll(int serverFd)
+void EventLoop::acceptConnectionWithPoll(int serverFd)
 {
     int clientFd = accept(serverFd, NULL, NULL);
 	if (clientFd == -1)
@@ -62,7 +62,7 @@ void ElentLoop::acceptConnectionWithPoll(int serverFd)
 	if (flags == -1 || fcntl(clientFd, F_SETFL, flags | O_NONBLOCK) == -1)
 	{
     	close(clientFd);
-    	throw std::runtime_error("Error setting client non-blocking");
+    	throw std::runtime_error("[EventLoop] Error setting client non-blocking");
 	}
 
 	ClientRequest client(clientFd);
@@ -73,17 +73,17 @@ void ElentLoop::acceptConnectionWithPoll(int serverFd)
     _fdsPoll.push_back(client.getPullFd());
 	_clientsRequest.push_back(client);
 
-    std::cout << "->NEW client! FD: " << clientFd << std::endl;
+    std::cout << YELLOW << "[EventLoop] NEW client! FD: " << clientFd << "\n" << RESET;
 }
 
-void ElentLoop::readClientWithPoll(int clientFd)
+void EventLoop::readClientWithPoll(int clientFd)
 {
 	ssize_t bytes = accionForRead(clientFd);
 
 	// case Errors
     if (bytes == 0)
     {
-        std::cout << "Client disconnected: " << clientFd << std::endl;
+        std::cout << YELLOW << "[EventLoop] Client disconnected: " << clientFd << "\n" << RESET;
         close(clientFd);
 
         // Eliminar este FD de _fdsPoll
@@ -98,6 +98,6 @@ void ElentLoop::readClientWithPoll(int clientFd)
     }
     else if (bytes == -1 && errno != EAGAIN && errno != EWOULDBLOCK	&& errno != EINTR)
     {
-        throw std::runtime_error("Error reading client");
+        throw std::runtime_error("[EventLoop] Error reading client");
     }
 }
