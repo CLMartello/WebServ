@@ -1,9 +1,10 @@
 #ifndef CLIENTREQUEST_HPP
 #define CLIENTREQUEST_HPP
 
-#include "HTTP/Parser.hpp"
 #include "HTTP/HttpRequest.hpp"
 #include "Routing/Routing.hpp"
+#include "Responses/HttpResponse.hpp"
+#include "HTTP/Parser.hpp"
 #include <unistd.h>
 #include <poll.h>
 #include <vector>

@@ -1,5 +1,7 @@
 #include "Routing.hpp"
 #include "../EventLoop/ClientRequest.hpp"
+#include "FileSystem/FileSystem.hpp"
+#include "FileSystem/FileSysInterface.hpp"
 
 Routing::Routing()
     : _errorStatusCode(200)
@@ -75,9 +77,9 @@ void Routing::defineAction(ClientRequest& client, const LocationConfig& config)
     FileResult file;
 
     if (method == "GET" || method == "DELETE")
-        file = handleFileRequest(config, method, request.getPath(), "");
+        file = handleFileRequest(config, method, request.getPath(), request.getPath(), request.getQuery(), request.getBody());
     else if (method == "POST")
-        file = handleFileRequest(config, method, request.getPath(), request.getBody());
+        file = handleFileRequest(config, method, request.getPath(), request.getPath(), request.getQuery(), request.getBody());
 
     if (file.status >= 400)
         fileResponse.setHttpErrorResponse(file.status, request);
