@@ -20,9 +20,11 @@ BUILD_DIR := build
 SRC_FILES := 	./Network/NetworkManage.cpp \
 				./Network/ListeningSocket/ListeningSocket.cpp \
 				\
-				./EventLoop/EventLoopSequential.cpp \
+				./EventLoop/ClientRequest.cpp \
 				./EventLoop/EventLoopPoll.cpp \
 				./EventLoop/EventLoop.cpp \
+				./Routing/Routing.cpp \
+				./Responses/HttpResponse.cpp \
 				\
 				./Server_Configuration/src/Configuration.cpp \
 				./Server_Configuration/src/LocationConfig.cpp \
@@ -38,6 +40,8 @@ SRC_FILES := 	./Network/NetworkManage.cpp \
 				./FileSystem/FileSysInterface.cpp \
 				\
 				main.cpp
+
+OBJ_FILES := $(patsubst %.cpp,$(BUILD_DIR)/%.o,$(patsubst ./%,%,$(SRC_FILES)))
 
 src = ./Network/NetworkManage.cpp \
 		./Network/ListeningSocket/ListeningSocket.cpp \
@@ -78,13 +82,13 @@ $(BUILD_DIR):
 ###############################################################################
 $(BUILD_DIR)/%.o: %.cpp
 	@mkdir -p $(@D)
-	@$(CC) $(FLAGS) $(INC) -c $< -o $@
+	@$(CC) $(CFLAGS) $(INC) -c $< -o $@
 
 ###############################################################################
 #                               Build executable                              #
 ###############################################################################
 $(NAME_1): $(OBJ_FILES)
-	@$(CC) $(FLAGS) $(INC) $^ -o $@
+	@$(CC) $(CFLAGS) $(INC) $^ -o $@
 	@echo "$(YELLOW)Compiled$(RESET) $(NAME_1)"
 
 ###############################################################################
@@ -106,7 +110,7 @@ valgrind: $(NAME_1) $(PARAM)
 ###############################################################################
 #                                 Sanitizer                                   #
 ###############################################################################
-fsa: FLAGS += -fsanitize=address
+fsa: CFLAGS += -fsanitize=address
 fsa: re
 
 ###############################################################################
