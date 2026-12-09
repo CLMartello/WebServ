@@ -77,7 +77,7 @@ void Routing::defineAction(ClientRequest& client, const LocationConfig& config)
     FileResult file;
 
     if (method == "GET" || method == "DELETE")
-        file = handleFileRequest(config, method, request.getPath(), request.getPath(), request.getQuery(), request.getBody());
+        file = handleFileRequest(config, method, request.getPath(), request.getPath(), request.getQuery(), "");
     else if (method == "POST")
         file = handleFileRequest(config, method, request.getPath(), request.getPath(), request.getQuery(), request.getBody());
 
