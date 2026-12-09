@@ -7,7 +7,7 @@
 # include "ParserUtils.hpp"
 # include "../Responses/HttpResponse.hpp"
 # include "../Routing/Routing.hpp"
-# include "../EventLoop/ClientRequest.hpp"
+# include "../Server_Configuration/includes/LocationConfig.hpp"
 
 # include <string>
 # include <iostream>
@@ -15,6 +15,8 @@
 # include <climits>
 # include <cerrno>
 # include <set>
+
+#define CRLF "\r\n"
 
 class ClientRequest;
 
@@ -35,6 +37,8 @@ public:
     ~Parser();
 
     ParseResult parse(ClientRequest &client, const char* bytes, std::size_t size);
+    ParseResult parse(ClientRequest &client, const char* bytes, std::size_t size,
+                      const std::vector<LocationConfig>& locations);
 
 private:
     HttpRequest _httpRequest;

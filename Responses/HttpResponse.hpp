@@ -13,6 +13,7 @@
 # include <iostream>
 # include <vector>
 #include <sstream>
+#define CRLF "\r\n"
 
 class Routing;
 

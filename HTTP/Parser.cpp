@@ -1,6 +1,5 @@
-#include "Parser.hpp"
-
-static const char* CRLF = "\r\n";
+#include "HTTP/Parser.hpp"
+#include "EventLoop/ClientRequest.hpp"
 
 Parser::Parser()
     :   _state(REQUEST_LINE),
@@ -17,6 +16,13 @@ Parser::Parser()
 Parser::~Parser() {}
 
 ParseResult Parser::parse(ClientRequest &client, const char* bytes, std::size_t size)
+{
+    std::vector<LocationConfig> locations;
+    return (parse(client, bytes, size, locations));
+}
+
+ParseResult Parser::parse(ClientRequest &client, const char* bytes, std::size_t size,
+                          const std::vector<LocationConfig>& locations)
 {
     bool continueParse = true;
     _result._parsingStatus = INCOMPLETE;
@@ -44,7 +50,7 @@ ParseResult Parser::parse(ClientRequest &client, const char* bytes, std::size_t 
     {
         _result._parsingStatus = COMPLETE;
         client.getHttpRequest() = getHttpRequest();
-        client.getRouting().route(client, config.getConfig());
+        client.getRouting().route(client, locations);
     }
     if (_state == FAILED)
     {
