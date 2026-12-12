@@ -15,12 +15,6 @@ Parser::Parser()
 
 Parser::~Parser() {}
 
-ParseResult Parser::parse(ClientRequest &client, const char* bytes, std::size_t size)
-{
-    std::vector<LocationConfig> locations;
-    return (parse(client, bytes, size, locations));
-}
-
 ParseResult Parser::parse(ClientRequest &client, const char* bytes, std::size_t size,
                           const std::vector<LocationConfig>& locations)
 {
