@@ -1,17 +1,31 @@
 #include "FileSysInterface.hpp"
 
-FileResult handleFileRequest(const LocationConfig& loc, const std::string& method, const std::string& uri, const std::string& path, const std::string& query, const std::string& body)
+FileResult handleFileRequest(const LocationConfig& loc, const std::string& method, const std::string& path, const std::string& query, const std::string& body)
 {
 	(void)query; //parameter is used for CGI
 	FileResult res;
 
+	// decode the path and refuse anything unsafe
+	std::string decoded;
+	if (!urlDecode(path, decoded))
+	{
+		res.status = 400;
+		return res;
+	}
+	if (decoded.empty() || decoded[0] != '/' || hasDotDot(decoded))
+	{
+		res.status = 400;
+		return res;
+	}
+
+	const std::string filePath = loc.getRoot() + decoded;
+
 	if (method == "POST")
 	{
 		const std::string& locPath = loc.getPath();
-		
-		std::string rawName = uri.substr(locPath.size());
+		std::string rawName = path.substr(locPath.size());
 		if (!rawName.empty() && rawName[0] == '/')
-			rawName.erase(0, 1); // get rid of leading '/'
+			rawName.erase(0, 1);
 
 		std::string name;
 		if (rawName.empty() || !urlDecode(rawName, name))
@@ -19,7 +33,6 @@ FileResult handleFileRequest(const LocationConfig& loc, const std::string& metho
 			res.status = 400;
 			return res;
 		}
-
 		res = uploadFile(loc, name, body);
 		if (res.status == 201)
 		{
@@ -31,22 +44,25 @@ FileResult handleFileRequest(const LocationConfig& loc, const std::string& metho
 		return res;
 	}
 
-	PathType typeRes = getPathType(path);
-	if (typeRes != PATH_FILE && typeRes != PATH_DIRECTORY)
+	PathType type = getPathType(filePath);
+	if (type != PATH_FILE && type != PATH_DIRECTORY)
 	{
-		res.status = (typeRes == PATH_NOT_FOUND) ? 404 : 403;
+		res.status = (type == PATH_NOT_FOUND) ? 404 : 403;
 		return res;
 	}
 
 	if (method == "GET")
-		res = (typeRes == PATH_DIRECTORY) ? serveDirectory(path, uri, loc) : serveFile (path);
+		res = (type == PATH_DIRECTORY) ? serveDirectory(filePath, path, loc) : serveFile(filePath);
+
 	else if (method == "DELETE")
 	{
-		if (typeRes == PATH_DIRECTORY)
+		if (type == PATH_DIRECTORY)
 			res.status = 403;
 		else
-			res = deleteFile(path);
+			res = deleteFile(filePath);
 	}
+	else
+		res.status = 405;
 
 	return res;
 }
