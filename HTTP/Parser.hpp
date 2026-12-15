@@ -38,6 +38,8 @@ public:
 
     ParseResult parse(ClientRequest &client, const char* bytes, std::size_t size,
                       const std::vector<LocationConfig>& locations);
+    
+    void resetParser();
 
 private:
     HttpRequest _httpRequest;
@@ -67,8 +69,6 @@ private:
     bool parseTrailers();
 
     const HttpRequest getHttpRequest() const;
-    void resetParser();
-
 };
 
 #endif
