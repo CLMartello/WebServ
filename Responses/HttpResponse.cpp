@@ -56,8 +56,12 @@ void HttpResponse::setHttpErrorResponse(int errorNumber, const HttpRequest& requ
         _statusLineMessage = "Not Found";
     else if (errorNumber == 405)
         _statusLineMessage = "Method Not Allowed";
+    else if (errorNumber == 409)
+        _statusLineMessage = "Conflict";
     else if (errorNumber == 413)
         _statusLineMessage = "Content Too Large";
+    else if (errorNumber == 500)
+        _statusLineMessage = "Internal Server Error";
     else if (errorNumber == 501)
         _statusLineMessage = "Not Implemented";
     else if (errorNumber == 505)
