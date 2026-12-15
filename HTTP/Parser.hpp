@@ -39,6 +39,7 @@ public:
     ParseResult parse(ClientRequest &client, const char* bytes, std::size_t size,
                       const std::vector<LocationConfig>& locations);
     
+    void setMaximumBodySize(std::size_t limit);                 
     void resetParser();
 
 private:

@@ -46,7 +46,9 @@ ssize_t	EventLoop::accionForRead(int clientFd)
     std::cout.write(buffer, bytes);
     std::cout << RESET;
 
+	getClient(clientFd).getParser().setMaximumBodySize(_config[0].getMaxBodySize());
 	ParseResult result = getClient(clientFd).getParser().parse(getClient(clientFd), buffer, bytes, _config[0].getLocations());
+
 	if (result._parsingStatus == COMPLETE || result._parsingStatus == ERROR)
 	{
 		std::string response = getClient(clientFd).getHttpResponse().getFinalResponse();
