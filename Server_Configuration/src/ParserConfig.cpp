@@ -79,6 +79,7 @@ ServerConfig	ParserConfig::parseServer()
 
 	if (server.getInterfaces().empty())
 		error("Server has no 'listen' diretive", startLine);
+	server.applyLocationRootDefaults();
 	return server;
 }
 void	ParserConfig::parseDirective(ServerConfig& server)
