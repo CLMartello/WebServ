@@ -4,7 +4,7 @@
 
 # include <string>
 
-static const char* CRLF = "\r\n";
+#define CRLF "\r\n"
 
 enum parsingStatus {
     INCOMPLETE,

@@ -11,13 +11,14 @@ struct CgiRequest
 		std::string,
 		std::string>	headers;
 	std::string			method;
+	std::string			scriptName;
 	std::string			scriptPath;
 	std::string			query;
 	std::string			body;
 	std::string			remoteAddr;
 	std::string			serverName;
 	int					serverPort;
-	int					clientFd;
+	//int					clientFd;
 };
 
 class Cgi
@@ -43,5 +44,10 @@ private:
 	Cgi(const Cgi&);
 	Cgi& operator=(const Cgi&);
 };
+
+std::vector<std::string> buildEnv(const CgiRequest& req);
+std::vector<char*> toEnvp(std::vector<std::string>& env);
+
+FileResult parseCgiOutput(const std::string& raw);
 
 #endif
