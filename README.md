@@ -1,4 +1,4 @@
-*This project has been created as part of the 42 curriculum by clumertz, frnicola, <login3>.*
+*This project has been created as part of the 42 curriculum by clumertz, frnicola, adpinhei.*
 
 # Webserv
 
@@ -97,7 +97,27 @@ responses rather than accessing each other's internal state.
 
 ## Instructions
 
-TO BE DONE
+From the repository root, build the server with:
+
+```bash
+make
+```
+
+Start the server by passing the path to a configuration file:
+
+```bash
+./WebServer config_files/standard.config
+```
+
+The executable expects exactly one argument: the configuration file path. The provided `standard.config` listens on `127.0.0.1:8080`.
+
+Leave the server running and test it from a second terminal:
+
+```bash
+curl -i http://127.0.0.1:8080/
+```
+
+Press `Ctrl+C` in the server terminal to stop it.
 
 ## Resources
 
@@ -121,5 +141,4 @@ TO BE DONE
 
 AI was used during the planning phase to help interpret the project subject,
 propose component boundaries, and organize the GitHub Project. AI-generated suggestions are
-reviewed by the team against the project subject. The implementation
-must remain fully understood and maintainable by every team member.
+reviewed by the team against the project subject. The implementation must remain fully understood and maintainable by every team member.

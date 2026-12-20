@@ -39,6 +39,7 @@ public:
 	void	setMaxBodySize(size_t bytes);
 	void	addErrorPage(int code, const std::string& path);
 	void	addLocation(const LocationConfig& location);
+	void	applyLocationRootDefaults();
 
 private:
 	std::vector<_interfaceStruct>	_interfaces;

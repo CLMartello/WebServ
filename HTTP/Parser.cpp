@@ -6,7 +6,7 @@ Parser::Parser()
         _contentLength(0),
         _bodyBytesReceived(0),
         _currentChunkSize(0),
-        _maximumBodySize(1024 * 1024), //need to be get from config object
+        _maximumBodySize(1024 * 1024),
         _hasHost(false),
         _hasContentLength(false),
         _isChunked(false)   
@@ -45,12 +45,14 @@ ParseResult Parser::parse(ClientRequest &client, const char* bytes, std::size_t 
         _result._parsingStatus = COMPLETE;
         client.getHttpRequest() = getHttpRequest();
         client.getRouting().route(client, locations);
+        //resetParser();
     }
     if (_state == FAILED)
     {
         _result._parsingStatus = ERROR;
         client.getHttpRequest() = getHttpRequest();
         client.getHttpResponse().setHttpErrorResponse(_result._errorStatusCode, client.getHttpRequest());
+        //resetParser();
     }
 
     return (_result);
@@ -295,10 +297,24 @@ const HttpRequest Parser::getHttpRequest() const
     return (_httpRequest);
 }
 
+void Parser::setMaximumBodySize(std::size_t limit)
+{
+    _maximumBodySize = limit;
+    std::cout << "The maximun body size is: " << _maximumBodySize << std::endl;
+}
+
 void Parser::resetParser()
 {
     _httpRequest.resetHttpRequest();
     _result._parsingStatus = INCOMPLETE;
     _result._errorStatusCode = 0;
     _state = REQUEST_LINE;
+
+    _contentLength = 0;
+    _bodyBytesReceived = 0;
+    _currentChunkSize = 0;
+    
+    _hasHost = false;
+    _hasContentLength = false;
+    _isChunked = false; 
 }

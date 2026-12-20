@@ -62,3 +62,12 @@ void	ServerConfig::setName(const std::string& name) {_name = name;}
 void	ServerConfig::setMaxBodySize(size_t bytes) {_maxBodySize = bytes;}
 void	ServerConfig::addErrorPage(int code, const std::string& path) {_errorPages[code] = path;}
 void	ServerConfig::addLocation(const LocationConfig& location){_locations.push_back(location);}
+
+void 	ServerConfig::applyLocationRootDefaults()
+{
+    for (std::size_t i = 0; i < _locations.size(); ++i)
+    {
+        if (!_locations[i].hasRoot())
+            _locations[i].setRoot(_root);
+    }
+}

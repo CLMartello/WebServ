@@ -46,7 +46,9 @@ ssize_t	EventLoop::accionForRead(int clientFd)
     std::cout.write(buffer, bytes);
     std::cout << RESET;
 
-	ParseResult result = getClient(clientFd).getParser().parse(getClient(clientFd), buffer, bytes);
+	getClient(clientFd).getParser().setMaximumBodySize(_config[0].getMaxBodySize());
+	ParseResult result = getClient(clientFd).getParser().parse(getClient(clientFd), buffer, bytes, _config[0].getLocations());
+
 	if (result._parsingStatus == COMPLETE || result._parsingStatus == ERROR)
 	{
 		std::string response = getClient(clientFd).getHttpResponse().getFinalResponse();
@@ -54,7 +56,11 @@ ssize_t	EventLoop::accionForRead(int clientFd)
 
 		// Responsibility of the EventLoop
 		ssize_t sent = send(clientFd, response.c_str(), response.size(), 0);
-		//if closeConnection == TRUE
+		//if (getClient(clientFd).getHttpRequest().getCloseConnection() == TRUE)
+		//	close the connection
+
+		getClient(clientFd).getParser().resetParser();
+		getClient(clientFd).getHttpResponse().resetHttpResponse();
 
 		if (sent == -1)
 			std::cerr << "Error sending response" << std::endl;
