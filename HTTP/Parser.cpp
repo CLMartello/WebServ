@@ -16,7 +16,7 @@ Parser::Parser()
 Parser::~Parser() {}
 
 ParseResult Parser::parse(ClientRequest &client, const char* bytes, std::size_t size,
-                          const std::vector<LocationConfig>& locations)
+                          const ServerConfig& serverConfig)
 {
     bool continueParse = true;
     _result._parsingStatus = INCOMPLETE;
@@ -44,7 +44,7 @@ ParseResult Parser::parse(ClientRequest &client, const char* bytes, std::size_t 
     {
         _result._parsingStatus = COMPLETE;
         client.getHttpRequest() = getHttpRequest();
-        client.getRouting().route(client, locations);
+        client.getRouting().route(client, serverConfig.getLocations());
         //resetParser();
     }
     if (_state == FAILED)

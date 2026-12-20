@@ -52,7 +52,7 @@ ssize_t	EventLoop::accionForRead(int clientFd)
 
 	// Parser request
 	getClient(clientFd).getParser().setMaximumBodySize(serverConfig->getMaxBodySize());
-	ParseResult result = getClient(clientFd).getParser().parse(getClient(clientFd), buffer, bytes, serverConfig->getLocations());
+	ParseResult result = getClient(clientFd).getParser().parse(getClient(clientFd), buffer, bytes, *serverConfig);
 
 	if (result._parsingStatus == COMPLETE || result._parsingStatus == ERROR)
 	{
