@@ -30,23 +30,27 @@ struct CgiRequest
 class Cgi
 {
 public:
-	Cgi(const LocationConfig& loc, const CgiRequest& req);
+	Cgi(const LocationConfig& loc, const CgiRequest& req, int clientFd);
 	~Cgi();
 
 	void	start();
-
-	bool	isDone()const;
 	int		getReadFd()const;
-	int		getWriteFd()const;
-
 	void	onReadable();
-	void	onWriteable();
-	void	abort();
+	bool	isDone()const;
 	bool	hasTimedOut(time_t now)const;
-
-	FileResult	result()const;
+	void	abort();
+	std::string response()const;
+	int getClientFd()const;
 
 private:
+	int	_clientFd;
+	int _outFd;
+	pid_t _pid;
+	std::string _output;
+	time_t _start;
+	bool _done;
+	FileResult _result;
+
 	Cgi(const Cgi&);
 	Cgi& operator=(const Cgi&);
 };
@@ -56,5 +60,4 @@ std::vector<char*> toEnvp(std::vector<std::string>& env);
 
 FileResult runCgi(const LocationConfig& loc, const CgiRequest& req);
 FileResult parseCgiOutput(const std::string& raw);
-//int checkScript(const LocationConfig& loc, const std::string& scriptPath, std::string& interpreter);
 #endif

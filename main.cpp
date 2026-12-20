@@ -34,18 +34,7 @@ int main(int argc, char* argv[])
 	(void)argv;
 
 	{
-		std::cout << "***** TEST 1 *****" << std::endl;
-		const std::string raw = "Content-Type: text/html\n<h1>Hi</h1>";
-		FileResult res = parseCgiOutput(raw);
-		std::cout << "Status:" << res.status << std::endl;
-		std::cout << "contentType:" << res.contentType << std::endl;
-		std::cout << "location:" << res.location << std::endl;
-		std::cout << "body:" << res.body << std::endl;
-		std::cout << std::endl;
-	}
-
-	{
-		std::cout << "***** TEST 2 *****" << std::endl;
+		std::cout << "***** TEST *****" << std::endl;
 		LocationConfig loc;
 		loc.addCgi(".py", "/usr/bin/python3");
 
