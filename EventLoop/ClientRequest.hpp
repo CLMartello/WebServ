@@ -4,6 +4,7 @@
 #include "HTTP/HttpRequest.hpp"
 #include "Routing/Routing.hpp"
 #include "Responses/HttpResponse.hpp"
+#include "Server_Configuration/includes/ServerConfig.hpp"
 #include "HTTP/Parser.hpp"
 #include <unistd.h>
 #include <poll.h>
@@ -18,6 +19,7 @@ class ClientRequest
 		HttpRequest		_httpRequest;
 		Routing			_routing;
 		HttpResponse	_httpResponse;
+		const ServerConfig*	_serverConfig;
 
 	public:
 		ClientRequest();
@@ -31,6 +33,7 @@ class ClientRequest
 		HttpRequest&	getHttpRequest();
 		Routing&		getRouting();
 		HttpResponse&	getHttpResponse();
+		const ServerConfig*	getServerConfig() const;
 
 		void	setId(int id);
 		void	setPullFd(const pollfd& clientFd);
@@ -38,6 +41,7 @@ class ClientRequest
 		void	setHttpRequest(const HttpRequest& httpRequest);
 		void	setRouting(const Routing& routing);
 		void	setHttpResponse(const HttpResponse& httpResponse);
+		void	setServerConfig(const ServerConfig* serverConfig);
 };
 
 #endif

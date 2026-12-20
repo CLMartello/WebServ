@@ -42,3 +42,13 @@ std::vector<ListeningSocket> NetworkManage::getSockets()
 {
 	return (_listeningSockets);
 }
+
+const ListeningSocket* NetworkManage::getSocket(int fd) const
+{
+	for (size_t i = 0; i < _listeningSockets.size(); i++)
+	{
+		if (_listeningSockets[i].getFd() == fd)
+			return (&_listeningSockets[i]);
+	}
+	return (NULL);
+}

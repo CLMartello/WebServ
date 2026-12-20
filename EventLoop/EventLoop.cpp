@@ -46,13 +46,17 @@ ssize_t	EventLoop::accionForRead(int clientFd)
     std::cout.write(buffer, bytes);
     std::cout << RESET;
 
-	getClient(clientFd).getParser().setMaximumBodySize(_config[0].getMaxBodySize());
-	ParseResult result = getClient(clientFd).getParser().parse(getClient(clientFd), buffer, bytes, _config[0].getLocations());
+	const ServerConfig* serverConfig = getClient(clientFd).getServerConfig();
+	if (serverConfig == NULL)
+		throw std::runtime_error("[EventLoop] Client without base server configuration");
+
+	// Parser request
+	getClient(clientFd).getParser().setMaximumBodySize(serverConfig->getMaxBodySize());
+	ParseResult result = getClient(clientFd).getParser().parse(getClient(clientFd), buffer, bytes, serverConfig->getLocations());
 
 	if (result._parsingStatus == COMPLETE || result._parsingStatus == ERROR)
 	{
 		std::string response = getClient(clientFd).getHttpResponse().getFinalResponse();
-		// Once it’s complete, I return whatever I’m told to, as a string or bits. (CARO)
 
 		// Responsibility of the EventLoop
 		ssize_t sent = send(clientFd, response.c_str(), response.size(), 0);

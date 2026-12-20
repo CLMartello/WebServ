@@ -26,14 +26,15 @@ class	ListeningSocket
 	public:
 		ListeningSocket();
 		ListeningSocket(const _interfaceStruct& config);
+		ListeningSocket(const ListeningSocket& other);
 		ListeningSocket& operator=(const ListeningSocket& other);
 		~ListeningSocket();
 
 		int				getFd()	const;
 		void			printAddres();
 		void			initialize();
-		void			setServerConfig(ServerConfig config);
-		ServerConfig	getServerConfig();
+		void			setServerConfig(const ServerConfig& config);
+		const ServerConfig*	getServerConfig() const;
 };
 
 #endif

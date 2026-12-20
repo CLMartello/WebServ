@@ -28,7 +28,7 @@ void EventLoop::acceptPoll()
 		std::cout << GREEN << "\nWaiting for connections...\n" << RESET;
         int ready = poll(&_fdsPoll[0], _fdsPoll.size(), -1);
         if (ready == -1)
-            throw std::runtime_error("Poll error");
+            throw std::runtime_error("[EventLoop] Poll error");
 
 		for (size_t i=0; i < _fdsPoll.size(); i++)
         {
@@ -53,9 +53,13 @@ void EventLoop::acceptPoll()
 
 void EventLoop::acceptConnectionWithPoll(int serverFd)
 {
+	const ListeningSocket* listener = _network.getSocket(serverFd);
+	if (listener == NULL)
+		throw std::runtime_error("[EventLoop] No listening socket for accepted FD");
+
     int clientFd = accept(serverFd, NULL, NULL);
 	if (clientFd == -1)
-		throw std::runtime_error("Error accept");
+		throw std::runtime_error("[EventLoop] Error accept");
 	
 	// FD not blocking
 	int flags = fcntl(clientFd, F_GETFL, 0);
@@ -66,6 +70,7 @@ void EventLoop::acceptConnectionWithPoll(int serverFd)
 	}
 
 	ClientRequest client(clientFd);
+	client.setServerConfig(listener->getServerConfig());
 	client.getPullFd().fd = clientFd;
     client.getPullFd().events = POLLIN;
     client.getPullFd().revents = 0;

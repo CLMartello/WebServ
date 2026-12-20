@@ -11,6 +11,12 @@ ListeningSocket::ListeningSocket(const _interfaceStruct& config) : _config(confi
 	memset(&this->_addr, 0, sizeof(this->_addr));
 };
 
+ListeningSocket::ListeningSocket(const ListeningSocket& other)
+	: _config(other._config), _serverConfig(other._serverConfig),
+	  _addr(other._addr), _fd(other._fd)
+{
+};
+
 ListeningSocket& ListeningSocket::operator=(const ListeningSocket& other)
 {
 	if (this != &other)
@@ -66,14 +72,14 @@ int	ListeningSocket::getFd() const
 	return (this->_fd);
 }
 
-void	ListeningSocket::setServerConfig(ServerConfig config)
+void ListeningSocket::setServerConfig(const ServerConfig& config)
 {
 	_serverConfig = config;
 };
 
-ServerConfig	ListeningSocket::getServerConfig()
+const ServerConfig* ListeningSocket::getServerConfig() const
 {
-	return (_serverConfig);
+	return (&_serverConfig);
 };
 
 void ListeningSocket::printAddres()
@@ -82,7 +88,7 @@ void ListeningSocket::printAddres()
 
     inet_ntop(AF_INET, &this->_addr.sin_addr, ip, sizeof(ip));
 
-    std::cout << "ServerName: " << this->getServerConfig().getName()
+    std::cout << "ServerName: " << this->getServerConfig()->getName()
 			<< " | curl http://" << ip << ":"
 			<< ntohs(this->_addr.sin_port)
             << "/" << std::endl;
