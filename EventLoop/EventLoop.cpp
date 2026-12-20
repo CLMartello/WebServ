@@ -40,12 +40,11 @@ ssize_t	EventLoop::accionForRead(int clientFd)
 	ssize_t bytes = recv(clientFd, buffer, sizeof(buffer), 0);
 	if (bytes <= 0)
 		return (bytes);
-
-	// I carry out all kinds of actions. (CARO | ADE)
 	std::cout << BLUE;
     std::cout.write(buffer, bytes);
     std::cout << RESET;
 
+	// Shearh Config server
 	const ServerConfig* serverConfig = getClient(clientFd).getServerConfig();
 	if (serverConfig == NULL)
 		throw std::runtime_error("[EventLoop] Client without base server configuration");
@@ -57,12 +56,12 @@ ssize_t	EventLoop::accionForRead(int clientFd)
 	if (result._parsingStatus == COMPLETE || result._parsingStatus == ERROR)
 	{
 		std::string response = getClient(clientFd).getHttpResponse().getFinalResponse();
-
-		// Responsibility of the EventLoop
 		ssize_t sent = send(clientFd, response.c_str(), response.size(), 0);
-		//if (getClient(clientFd).getHttpRequest().getCloseConnection() == TRUE)
-		//	close the connection
 
+		// If close connection my side
+		if (getClient(clientFd).getHttpRequest().getCloseConnection())
+			return (0);
+		
 		getClient(clientFd).getParser().resetParser();
 		getClient(clientFd).getHttpResponse().resetHttpResponse();
 
