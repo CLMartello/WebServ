@@ -6,6 +6,7 @@
 #include "Network/NetworkManage.hpp"
 #include "EventLoop/ClientRequest.hpp"
 #include "HTTP/Parser.hpp"
+#include <map>
 #include <unistd.h>
 #include <poll.h>
 #include <vector>
@@ -21,7 +22,7 @@ class EventLoop
 {
 	private:
 		std::vector<ServerConfig>		_config;
-		std::vector<ClientRequest> 		_clientsRequest;
+		std::map<int, ClientRequest> 	_clientsRequest;
 		std::vector<pollfd> 			_fdsPoll;
 		NetworkManage					_network;
 
@@ -38,6 +39,7 @@ class EventLoop
 
 		void			acceptPoll();
 		void			createPoll();
+		void			closeClientFd(int clientFd);
 		ssize_t			accionForRead(int clientFd);
 		ClientRequest&	getClient(int id);
 };

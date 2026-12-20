@@ -23,14 +23,8 @@ EventLoop::~EventLoop()
 
 ClientRequest&	EventLoop::getClient(int id)
 {
-	for (size_t i = 0; i < _clientsRequest.size(); i++)
-	{
-		if (_clientsRequest[i].getId() == id)
-			return (_clientsRequest[i]);
-	}
-	throw std::runtime_error("[EventLoop] There is no client with this ID"); 
+	return(_clientsRequest[id]);
 }
-
 
 ssize_t	EventLoop::accionForRead(int clientFd)
 {

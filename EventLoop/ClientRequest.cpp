@@ -127,7 +127,6 @@ void ClientRequest::clearResponseBuffer()
 	_closeAfterResponse = false;
 }
 
-
 void ClientRequest::setHttpResponse(const HttpResponse& httpResponse)
 {
 	_httpResponse = httpResponse;

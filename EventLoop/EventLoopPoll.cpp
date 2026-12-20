@@ -76,9 +76,22 @@ void EventLoop::acceptConnectionWithPoll(int serverFd)
     client.getPullFd().revents = 0;
 
     _fdsPoll.push_back(client.getPullFd());
-	_clientsRequest.push_back(client);
+	_clientsRequest[clientFd] = client;
 
     std::cout << YELLOW << "[EventLoop] NEW client! FD: " << clientFd << "\n" << RESET;
+}
+
+void EventLoop::closeClientFd(int clientFd)
+{
+	close(clientFd);
+	for (size_t i = 0; i < _fdsPoll.size(); i++)
+	{
+		if (_fdsPoll[i].fd == clientFd)
+		{
+			_fdsPoll.erase(_fdsPoll.begin() + i);
+			break;
+		}
+	}
 }
 
 void EventLoop::readClientWithPoll(int clientFd)
@@ -89,17 +102,7 @@ void EventLoop::readClientWithPoll(int clientFd)
     if (bytes == 0)
     {
         std::cout << YELLOW << "[EventLoop] Client disconnected: " << clientFd << "\n" << RESET;
-        close(clientFd);
-
-        // Eliminar este FD de _fdsPoll
-        for (size_t i = 0; i < _fdsPoll.size(); i++)
-        {
-            if (_fdsPoll[i].fd == clientFd)
-            {
-                _fdsPoll.erase(_fdsPoll.begin() + i);
-                break;
-            }
-        }
+        closeClientFd(clientFd);
     }
     else if (bytes == -1 && errno != EAGAIN && errno != EWOULDBLOCK	&& errno != EINTR)
     {
