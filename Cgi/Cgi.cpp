@@ -1,6 +1,7 @@
 #include "Cgi.hpp"
 
 static std::string headerToEnvName(const std::string& header);
+static bool findInterpreter(const LocationConfig& loc, const std::string& scriptPath, std::string& interpreter);
 static std::string toString(size_t n);
 
 std::vector<std::string> buildEnv(const CgiRequest& req)
@@ -108,6 +109,11 @@ static std::string headerToEnvName(const std::string& header)
 			out += static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
 	}
 	return out;
+}
+
+static bool findInterpreter(const LocationConfig& loc, const std::string& scriptPath, std::string& interpreter)
+{
+	
 }
 
 static std::string toString(size_t n)
