@@ -1,8 +1,12 @@
 #include "EventLoop/ClientRequest.hpp"
 
-ClientRequest::ClientRequest() : _id(0), _serverConfig(NULL) {};
+ClientRequest::ClientRequest()
+	: _id(0), _serverConfig(NULL), _responseBytesSent(0), _closeAfterResponse(false)
+{};
 
-ClientRequest::ClientRequest(int id) : _id(id), _serverConfig(NULL) {};
+ClientRequest::ClientRequest(int id)
+	: _id(id), _serverConfig(NULL), _responseBytesSent(0), _closeAfterResponse(false)
+{};
 
 ClientRequest::~ClientRequest(){};
 
@@ -17,6 +21,9 @@ ClientRequest& ClientRequest::operator=(const ClientRequest& other)
 		this->_routing = other._routing;
 		this->_httpResponse = other._httpResponse;
 		this->_serverConfig = other._serverConfig;
+		this->_responseBuffer = other._responseBuffer;
+		this->_responseBytesSent = other._responseBytesSent;
+		this->_closeAfterResponse = other._closeAfterResponse;
 	}
 	return (*this);
 };
@@ -56,6 +63,21 @@ const ServerConfig* ClientRequest::getServerConfig() const
 	return (_serverConfig);
 };
 
+const std::string& ClientRequest::getResponseBuffer() const
+{
+	return (_responseBuffer);
+};
+
+std::size_t ClientRequest::getResponseBytesSent() const
+{
+	return (_responseBytesSent);
+};
+
+bool ClientRequest::getCloseAfterResponse() const
+{
+	return (_closeAfterResponse);
+};
+
 void ClientRequest::setId(int id)
 {
 	_id = id;
@@ -85,6 +107,25 @@ void ClientRequest::setServerConfig(const ServerConfig* serverConfig)
 {
 	_serverConfig = serverConfig;
 };
+
+void ClientRequest::setResponseBuffer(const std::string& response, bool closeAfterResponse)
+{
+	_responseBuffer = response;
+	_responseBytesSent = 0;
+	_closeAfterResponse = closeAfterResponse;
+}
+
+void ClientRequest::advanceResponseBytes(std::size_t bytes)
+{
+	_responseBytesSent += bytes;
+}
+
+void ClientRequest::clearResponseBuffer()
+{
+	_responseBuffer.clear();
+	_responseBytesSent = 0;
+	_closeAfterResponse = false;
+}
 
 
 void ClientRequest::setHttpResponse(const HttpResponse& httpResponse)
