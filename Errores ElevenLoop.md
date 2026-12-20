@@ -1,0 +1,10 @@
+`EventLoop` y `Network`
+
+| Prioridad | Hallazgo |
+|---|---|
+| **Alta** | **El envío parcial sigue sin resolverse.** `EventLoop.cpp:53` llama a `send()` una sola vez. Si devuelve menos bytes que el tamaño de la respuesta, el resto se pierde. Para peticiones keep-alive, además, el parser y la respuesta se reinician enseguida; con `Connection: close`, se cierra la conexión aunque el envío haya sido parcial. Aunque `ClientRequest` ya tiene campos para guardar el progreso, el EventLoop actual no los utiliza y tampoco espera `POLLOUT`. |
+| **Alta** | **Una escritura a un cliente desconectado podría terminar el proceso.** `EventLoop.cpp:53` llama a `send()` con flags `0`; en sistemas como Linux, escribir en un socket cerrado puede generar `SIGPIPE`. Hay que evitar esa señal o manejarla explícitamente. |
+| **Media** | **No se elimina el estado de clientes cerrados.** `EventLoopPoll.cpp:84` elimina el FD de `poll`, pero no borra el cliente del mapa. El uso del mapa evita el problema anterior de acceso por índice, pero los objetos cerrados quedan guardados y `getClient()` también crea una entrada por defecto si se le pide un FD inexistente: `EventLoop.cpp:24`. |
+| **Media** | **Un error recuperable de `accept()` puede tumbar el servidor.** `EventLoopPoll.cpp:60` lanza una excepción ante cualquier error. En un socket no bloqueante, `EAGAIN` puede ocurrir aunque `poll()` haya señalado actividad; `EINTR` también debería tratarse sin salir del servidor. |
+| **Media** | **La propiedad de los sockets no está definida.** `main.cpp:21` crea `NetworkManage`, que luego se copia al EventLoop en `main.cpp:25`. Además, `NetworkManage.cpp:41` devuelve copias de los sockets. Como los destructores no cierran los FD (`ListeningSocket.cpp:32`), se evita un doble cierre por ahora, pero tampoco hay cierre explícito ni limpieza si falla la inicialización. Conviene definir un único dueño de cada socket antes de añadir cierres. |
+| **Baja** | **Se copian los sockets repetidamente.** `EventLoopPoll.cpp:6` llama a `getSockets()` en el bucle y en su cuerpo, y cada llamada copia el vector. Es trabajo innecesario; podría exponerse una referencia constante. |
