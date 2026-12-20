@@ -108,7 +108,7 @@ valgrind: $(NAME_1) $(PARAM)
 	@echo "$(YELLOW)Running on Valgrind$(RESET)"
 	@valgrind --leak-check=full \
 	--show-leak-kinds=all \
-	--track-fds=all \
+	--track-fds=yes \
 	./$(NAME_1) $(PARAM)
 
 ###############################################################################

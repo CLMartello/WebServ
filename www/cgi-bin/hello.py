@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
-import os, sys
 
-print("Content-type: text/plain")
+print("Content-Type: text/html")
 print()
-n = int(os.environ.get("CONTENT_LENGTH", "0"))
-print("got:", sys.stdin.read(n))
+print("<h1>This is a header</h1>")
+print("<p>Hello!</p>")

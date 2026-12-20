@@ -1,6 +1,7 @@
 #include "Cgi.hpp"
 
 static std::string headerToEnvName(const std::string& header);
+static int checkScript(const LocationConfig& loc, const std::string& scriptPath, std::string& interpreter);
 static bool findInterpreter(const LocationConfig& loc, const std::string& scriptPath, std::string& interpreter);
 static std::string toString(size_t n);
 
@@ -46,6 +47,130 @@ std::vector<char*> toEnvp(std::vector<std::string>& env)
 		envp.push_back(const_cast<char*>(env[i].c_str()));
 	envp.push_back(NULL);
 	return envp;
+}
+
+FileResult runCgi(const LocationConfig& loc, const CgiRequest& req)
+{
+	FileResult res;
+	std::string interpreter;
+	int status = checkScript(loc, req.scriptPath, interpreter);
+	if (status != 0)
+	{
+		res.status = status;
+		return res;
+	}
+
+	std::vector<std::string> env = buildEnv(req);
+	std::vector<char*> envp = toEnvp(env);
+
+	int	inPipe[2], outPipe[2];
+	if (pipe(inPipe) != 0)
+	{
+		res.status = 500;
+		return res;
+	}
+	if (pipe(outPipe) != 0)
+	{
+		close(inPipe[0]); close(inPipe[1]);
+		res.status = 500;
+		return res;
+	}
+
+	std::string output;
+
+	pid_t	pid = fork();
+	if (pid < 0)
+	{
+		close(inPipe[0]);
+		close(inPipe[1]);
+		close(outPipe[0]);
+		close(outPipe[1]);
+		res.status = 500;
+		return res;
+	}
+
+	if (pid == 0)
+	{
+		if (dup2(inPipe[0], 0) < 0 || dup2(outPipe[1], 1) < 0)
+		{
+			close(inPipe[0]); close(inPipe[1]);
+			close(outPipe[0]); close(outPipe[1]);
+			perror("dup2 failed");
+			_exit(EXIT_FAILURE);
+		}
+
+		char* const args[] = {
+			const_cast<char*>(interpreter.c_str()),
+			const_cast<char*>(req.scriptPath.c_str()),
+			NULL
+		};
+
+		for (int fd = 3; fd < 1024; ++fd)
+			close(fd);
+
+		execve(interpreter.c_str(), args, &envp[0]);
+		perror("execve failed");
+		_exit(127);
+	}
+
+
+	close(inPipe[0]);
+	close(outPipe[1]);
+
+	if (!req.body.empty())
+		write(inPipe[1], req.body.data(), req.body.size());
+	close(inPipe[1]);
+
+	time_t deadline = time(NULL) + CGI_TIMEOUT;
+	bool timedOut = false;
+
+	char buf[4096];
+	while (true)
+	{
+		int timeLeft = static_cast<int>(deadline - time(NULL));
+		if (timeLeft <= 0)
+		{
+			timedOut = true;
+			break;
+		}
+
+		struct pollfd pfd;
+		pfd.fd = outPipe[0];
+		pfd.events = POLLIN;
+		pfd.revents = 0;
+
+		int r = poll(&pfd, 1, timeLeft *1000);
+		if (r == 0)
+		{
+			timedOut = true;
+			break;
+		}
+		if (r < 0)
+			break;
+
+		ssize_t n =read(outPipe[0], buf, sizeof(buf));
+		if (n <= 0)
+			break;
+		output.append(buf, n);
+	}
+	close(outPipe[0]);
+
+	if (timedOut)
+		kill(pid, SIGKILL);
+
+	int wstatus = 0;
+	waitpid(pid, &wstatus, 0);
+	if (timedOut)
+	{
+		res.status = 504;
+		return res;
+	}
+	bool failed = (!WIFEXITED(wstatus) || WEXITSTATUS(wstatus) != 0);
+
+	res = parseCgiOutput(output);
+	if (failed && output.empty())
+		res.status = 502;
+	return res;
 }
 
 FileResult parseCgiOutput(const std::string& raw)
@@ -111,9 +236,39 @@ static std::string headerToEnvName(const std::string& header)
 	return out;
 }
 
+int checkScript(const LocationConfig& loc, const std::string& scriptPath, std::string& interpreter)
+{
+	if (!findInterpreter(loc, scriptPath, interpreter))
+		return 500;
+
+	PathType t = getPathType(scriptPath);
+	if (t == PATH_NOT_FOUND)
+		return 404;
+	if (t != PATH_FILE)
+		return 403;
+
+	if (access(interpreter.c_str(), X_OK) != 0)
+		return 502;
+
+	return 0;
+}
+
 static bool findInterpreter(const LocationConfig& loc, const std::string& scriptPath, std::string& interpreter)
 {
-	
+	size_t slash = scriptPath.find_last_of('/');
+	size_t dot = scriptPath.find_last_of('.');
+	//       no dot found               dot and slash are found, but slash comes after
+	if (dot == std::string::npos || (slash != std::string::npos && dot < slash))
+		return false;
+
+	const std::string ext = scriptPath.substr(dot); //".py"
+
+	const std::map<std::string, std::string>& cgi = loc.getCgi();
+	std::map<std::string, std::string>::const_iterator it = cgi.find(ext);
+	if (it == cgi.end())
+		return false;
+	interpreter = it->second;
+	return true;
 }
 
 static std::string toString(size_t n)

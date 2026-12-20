@@ -3,7 +3,13 @@
 
 #include <string>
 #include <map>
+#include <sys/wait.h>
+#include <poll.h>
+#include <signal.h>
+#include <ctime>
 #include "../FileSystem/FileSysInterface.hpp"
+
+static const int CGI_TIMEOUT = 5;
 
 struct CgiRequest
 {
@@ -48,6 +54,7 @@ private:
 std::vector<std::string> buildEnv(const CgiRequest& req);
 std::vector<char*> toEnvp(std::vector<std::string>& env);
 
+FileResult runCgi(const LocationConfig& loc, const CgiRequest& req);
 FileResult parseCgiOutput(const std::string& raw);
-
+//int checkScript(const LocationConfig& loc, const std::string& scriptPath, std::string& interpreter);
 #endif
