@@ -275,6 +275,8 @@ void	ParserConfig::parseLocMethods(const std::vector<std::string>& args, int lin
 {
 	if (args.empty())
 		error("'methods' needs at least one value", line);
+	if (!loc.getMethods().empty())
+		error("Duplicate 'methods' directive", line);
 	for (size_t i = 0; i < args.size(); i++)
 	{
 		if (args[i] != "GET" && args[i] != "POST" && args[i] != "DELETE")

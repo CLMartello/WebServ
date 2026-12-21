@@ -34,7 +34,7 @@ FileResult handleFileRequest(const ServerConfig& server, const std::string& meth
 	if (method == "POST")
 	{
 		const std::string& locPath = loc->getPath();
-		std::string rawName = uri.substr(locPath.size());
+		std::string rawName = (uri.size() >= locPath.size()) ? uri.substr(locPath.size()) : "";
 
 		size_t q = rawName.find('?');
 		if (q != std::string::npos)
@@ -50,10 +50,10 @@ FileResult handleFileRequest(const ServerConfig& server, const std::string& meth
 		}
 
 		res = uploadFile(*loc, name, body);
-		if (res.status == 201)
+		if (res.status == 201 || res.status == 200)
 		{
 			res.location = locPath;
-			if (locPath[locPath.size() - 1] != '/')
+			if (!locPath.empty() && locPath[locPath.size() - 1] != '/')
 				res.location += "/";
 			res.location += urlEncode(name);
 		}

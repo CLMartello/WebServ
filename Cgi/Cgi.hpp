@@ -3,10 +3,15 @@
 
 #include <string>
 #include <map>
-#include <sys/wait.h>
+#include <vector>
+#include <cstdio>
+#include <cstdlib>
+#include <ctime>
+#include <fcntl.h>
 #include <poll.h>
 #include <signal.h>
-#include <ctime>
+#include <sys/wait.h>
+#include <unistd.h>
 #include "../FileSystem/FileSysInterface.hpp"
 
 static const int CGI_TIMEOUT = 5;
@@ -33,31 +38,48 @@ public:
 	Cgi(const LocationConfig& loc, const CgiRequest& req, int clientFd);
 	~Cgi();
 
-	void	start();
-	int		getReadFd()const;
-	void	onReadable();
-	bool	isDone()const;
-	bool	hasTimedOut(time_t now)const;
-	void	abort();
-	std::string response()const;
-	int getClientFd()const;
+	void				start();
+	int					getReadFd() const;
+	int					getWriteFd() const;
+	void				onReadable();
+	void				onWritable();
+	bool				isDone() const;
+	bool				hasTimedOut(time_t now) const;
+	bool				tryFinish(time_t now);
+	void				abort();
+	std::string			response() const;
+	const FileResult&	getResult() const;
+	int					getClientFd() const;
 
 private:
-	int	_clientFd;
-	int _outFd;
-	pid_t _pid;
-	std::string _output;
-	time_t _start;
-	bool _done;
-	FileResult _result;
+	LocationConfig		_loc;
+	CgiRequest			_req;
+	int					_clientFd;
+	int					_inFd;
+	int					_outFd;
+	pid_t				_pid;
+	size_t				_inputOffset;
+	std::string			_output;
+	time_t				_start;
+	bool				_done;
+	bool				_eofReached;
+	bool				_timedOut;
+	bool				_childReaped;
+	bool				_childFailed;
+	FileResult			_result;
+
+	void				closeInFd();
+	void				closeOutFd();
+	void				reapChild(bool blocking);
+	void				finalizeIfReady();
 
 	Cgi(const Cgi&);
 	Cgi& operator=(const Cgi&);
 };
 
-std::vector<std::string> buildEnv(const CgiRequest& req);
-std::vector<char*> toEnvp(std::vector<std::string>& env);
+std::vector<std::string>	buildEnv(const CgiRequest& req);
+std::vector<char*>			toEnvp(std::vector<std::string>& env);
 
-FileResult runCgi(const LocationConfig& loc, const CgiRequest& req);
-FileResult parseCgiOutput(const std::string& raw);
+FileResult					runCgi(const LocationConfig& loc, const CgiRequest& req);
+FileResult					parseCgiOutput(const std::string& raw);
 #endif
