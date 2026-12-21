@@ -1,15 +1,27 @@
 #include "../includes/ParserConfig.hpp"
-#include <cstdlib>
+#include <limits>
 
-// little helper because... C++98
-static int stoi(const std::string& s)
+static bool parseStrictSizeT(const std::string& str, size_t maxVal, size_t& out)
 {
-	int i;
-	std::stringstream(s) >> i;
-	return i;
+	if (str.empty())
+		return false;
+
+	size_t val = 0;
+	for (size_t i = 0; i < str.size(); ++i)
+	{
+		if (str[i] < '0' || str[i] > '9')
+			return false;
+		size_t digit = static_cast<size_t>(str[i] - '0');
+		if (digit > maxVal || val > (maxVal - digit) / 10)
+			return false;
+		val = val * 10 + digit;
+	}
+	out = val;
+	return true;
 }
 
 //Constructors and Destructor
+ParserConfig::ParserConfig() : _tokens(), _pos(0) {}
 ParserConfig::ParserConfig(const std::vector<Token>& tokens) : _tokens(tokens), _pos(0) {}
 ParserConfig::ParserConfig(const ParserConfig& other) : _tokens(other._tokens), _pos(other._pos) {}
 ParserConfig& ParserConfig::operator=(const ParserConfig& other)
@@ -48,7 +60,7 @@ void	ParserConfig::expect(const std::string& txt)
 	if (isAtEnd())
 		throw std::runtime_error("Unexpected end of file. Expected <" + txt + ">");
 
-	Token curr = current();
+	const Token& curr = current();
 	if (curr.text != txt)
 		error("Expected <" + txt + "> but found <" + curr.text + ">", curr.line);
 
@@ -62,39 +74,51 @@ void	ParserConfig::error(const std::string& msg, int line)const
 	throw std::runtime_error(oss.str());
 }
 
+void	ParserConfig::collectDirective(Token& name, std::vector<std::string>& args)
+{
+	name = current();
+	if (name.text == "{" || name.text == "}" || name.text == ";")
+		error("Unexpected <" + name.text + ">", name.line);
+	_pos++;
+
+	args.clear();
+	while (!isAtEnd() && current().text != ";")
+	{
+		if (current().text == "{" || current().text == "}")
+			error("Missing ';' after directive <" + name.text + ">", name.line);
+		args.push_back(current().text);
+		_pos++;
+	}
+	expect(";");
+}
+
 // parse Server
 ServerConfig	ParserConfig::parseServer()
 {
-	ServerConfig server;
-	int startLine = _tokens[_pos - 1].line; //line that belongs to the previous token, because this is the line we know we found our last valid token
+	ServerConfig	server;
+	bool			hasMaxBodySize = false;
+	int				startLine = _tokens[_pos - 1].line;
 
 	while (!isAtEnd() && current().text != "}")
 	{
 		if (current().text == "location")
 			server.addLocation(parseLocation());
 		else
-			parseDirective(server);
+			parseDirective(server, hasMaxBodySize);
 	}
 	expect("}");
 
 	if (server.getInterfaces().empty())
-		error("Server has no 'listen' diretive", startLine);
+		error("Server has no 'listen' directive", startLine);
 	return server;
 }
-void	ParserConfig::parseDirective(ServerConfig& server)
-{
-	Token name = current();
-	_pos++;
 
-	std::vector<std::string> args;
-	while (!isAtEnd() && current().text != ";") //trasverse the whole token vector
-	{
-		if (current().text == "{" || current().text == "}") //use "current()" instead of "name" to verify what comes after the "name" token
-			error("Missing ';' after diretive <" + name.text + ">", name.line);
-		args.push_back(current().text); //build the args vector
-		_pos++;
-	}
-	expect(";");
+void	ParserConfig::parseDirective(ServerConfig& server, bool& hasMaxBodySize)
+{
+	Token						name;
+	std::vector<std::string>	args;
+
+	collectDirective(name, args);
 
 	if (name.text == "listen")
 		parseListen(args, name.line, server);
@@ -103,12 +127,13 @@ void	ParserConfig::parseDirective(ServerConfig& server)
 	else if (name.text == "server_name")
 		parseServerName(args, name.line, server);
 	else if (name.text == "client_max_body_size")
-		parseMaxBodySize(args, name.line, server);
+		parseMaxBodySize(args, name.line, server, hasMaxBodySize);
 	else if (name.text == "error_page")
 		parseErrorPage(args, name.line, server);
 	else
 		error("Unknown directive <" + name.text + ">", name.line);
 }
+
 void	ParserConfig::parseListen(const std::vector<std::string>& args, int line, ServerConfig& server)
 {
 	if (args.size() != 1)
@@ -117,7 +142,7 @@ void	ParserConfig::parseListen(const std::vector<std::string>& args, int line, S
 	const std::string& value = args[0];
 	size_t colon = value.find(":");
 
-	if (colon == std::string::npos) //if we do not find a colon, then we have a standard interface
+	if (colon == std::string::npos)
 		server.addInterface("0.0.0.0", parsePort(value, line));
 	else
 	{
@@ -128,6 +153,7 @@ void	ParserConfig::parseListen(const std::vector<std::string>& args, int line, S
 		server.addInterface(host, port);
 	}
 }
+
 void	ParserConfig::parseRoot(const std::vector<std::string>& args, int line, ServerConfig& server)
 {
 	if (args.size() != 1)
@@ -136,21 +162,13 @@ void	ParserConfig::parseRoot(const std::vector<std::string>& args, int line, Ser
 		error("duplicate root", line);
 	server.setRoot(args[0]);
 }
+
 int	ParserConfig::parsePort(const std::string& str, int line)const
 {
-	if (str.empty() || str.size() > 5)
+	size_t port = 0;
+	if (!parseStrictSizeT(str, 65535, port) || port < 1)
 		error("Invalid port <" + str + ">", line);
-
-	for (size_t i = 0; i < str.size(); i++)
-	{
-		if (str[i] < '0' || str[i] > '9')
-			error("Invalid port " + str + ">", line);
-	}
-
-	int port = stoi(str.c_str());
-	if (port < 1 || port > 65535)
-		error("Port out of range: " + str, line);
-	return port;
+	return static_cast<int>(port);
 }
 
 void	ParserConfig::parseServerName(const std::vector<std::string>& args, int line, ServerConfig& server)
@@ -161,51 +179,45 @@ void	ParserConfig::parseServerName(const std::vector<std::string>& args, int lin
 		error("Duplicate 'server_name'", line);
 	server.setName(args[0]);
 }
-void	ParserConfig::parseMaxBodySize(const std::vector<std::string>& args, int line, ServerConfig& server)
+
+void	ParserConfig::parseMaxBodySize(const std::vector<std::string>& args, int line, ServerConfig& server, bool& hasMaxBodySize)
 {
 	if (args.size() != 1)
 		error("'client_max_body_size' takes exactly one value", line);
+	if (hasMaxBodySize)
+		error("Duplicate 'client_max_body_size'", line);
 
-	std::string str = args[0];
+	const std::string& raw = args[0];
 	size_t multiplier = 1;
-	char unit = str[str.size() - 1];
+	char unit = raw[raw.size() - 1];
 
 	if (unit == 'k' || unit == 'K')
-		multiplier = 1024;
+		multiplier = 1024UL;
 	else if (unit == 'm' || unit == 'M')
-		multiplier = 1024 * 1024;
+		multiplier = 1024UL * 1024UL;
 	else if (unit == 'g' || unit == 'G')
-		multiplier = 1024 * 1024 * 1024;
+		multiplier = 1024UL * 1024UL * 1024UL;
 	else if (unit < '0' || unit > '9')
 		error("'client_max_body_size' needs a size unit (K, M or G). <Blank> for bytes.", line);
 
-	if (multiplier != 1)
-		str = str.substr(0, str.size() - 1);
+	std::string numStr = (multiplier != 1) ? raw.substr(0, raw.size() - 1) : raw;
+	size_t maxAllowed = std::numeric_limits<size_t>::max() / multiplier;
+	size_t value = 0;
+	if (!parseStrictSizeT(numStr, maxAllowed, value))
+		error("Invalid client_max_body_size <" + raw + ">", line);
 
-	if (str.empty() || str.size() > 8)
-		error("Invalid client_max_body_size " + args[0], line);
-	for (size_t i = 0; i < str.size(); i++)
-	{
-		if (str[i] < '0' || str[i] > '9')
-			error("Invalid client_max_body_size " + args[0], line);
-	}
-
-	size_t value = std::strtoul(str.c_str(), NULL, 10);
 	server.setMaxBodySize(value * multiplier);
+	hasMaxBodySize = true;
 }
+
 void	ParserConfig::parseErrorPage(const std::vector<std::string>& args, int line, ServerConfig& server)
 {
 	if (args.size() != 2)
 		error("'error_page' needs a code and a path", line);
-	for (size_t i = 0; i < args[0].size(); i++)
-	{
-		if (args[0][i] < '0' || args[0][i] > '9')
-			error("Invalid error code. Needs to be either 4xx or 5xx", line);
-	}
-	int code = stoi(args[0]);
-	if (code < 400 || code > 599)
+	size_t code = 0;
+	if (!parseStrictSizeT(args[0], 599, code) || code < 400)
 		error("Invalid error code. Needs to be either 4xx or 5xx", line);
-	server.addErrorPage(code, args[1]);
+	server.addErrorPage(static_cast<int>(code), args[1]);
 }
 
 // parse Location
@@ -229,20 +241,10 @@ LocationConfig	ParserConfig::parseLocation()
 
 void	ParserConfig::parseLocationDirective(LocationConfig& loc)
 {
-	Token name = current();
-	if (name.text == "{" || name.text == "}" || name.text == ";")
-		error ("Unexpected <" + name.text + ">", name.line);
-	_pos++;
+	Token						name;
+	std::vector<std::string>	args;
 
-	std::vector<std::string> args;
-	while (!isAtEnd() && current().text != ";")
-	{
-		if (current().text == "{" || current().text == "}")
-			error("Unexpected <" + current().text + ">", current().line);
-		args.push_back(current().text);
-		_pos++;
-	}
-	expect(";");
+	collectDirective(name, args);
 
 	if (name.text == "root")
 		parseLocRoot(args, name.line, loc);
@@ -259,16 +261,17 @@ void	ParserConfig::parseLocationDirective(LocationConfig& loc)
 	else if (name.text == "cgi_ext")
 		parseLocCgiExt(args, name.line, loc);
 	else
-		error("Unknown location directive < " + name.text + " >", name.line);
+		error("Unknown location directive <" + name.text + ">", name.line);
 }
 
-void	ParserConfig::parseLocRoot(std::vector<std::string>& args, int line, LocationConfig& loc)
+void	ParserConfig::parseLocRoot(const std::vector<std::string>& args, int line, LocationConfig& loc)
 {
 	if (args.size() != 1)
 		error("Directive <root> takes exactly one value", line);
 	loc.setRoot(args[0]);
 }
-void	ParserConfig::parseLocMethods(std::vector<std::string>& args, int line, LocationConfig& loc)
+
+void	ParserConfig::parseLocMethods(const std::vector<std::string>& args, int line, LocationConfig& loc)
 {
 	if (args.empty())
 		error("'methods' needs at least one value", line);
@@ -276,42 +279,49 @@ void	ParserConfig::parseLocMethods(std::vector<std::string>& args, int line, Loc
 	{
 		if (args[i] != "GET" && args[i] != "POST" && args[i] != "DELETE")
 			error("Unsupported method <" + args[i] + ">", line);
+		if (loc.isMethodAllowed(args[i]))
+			error("Duplicate method <" + args[i] + ">", line);
 		loc.addMethod(args[i]);
 	}
 }
-void	ParserConfig::parseLocIndex(std::vector<std::string>& args, int line, LocationConfig& loc)
+
+void	ParserConfig::parseLocIndex(const std::vector<std::string>& args, int line, LocationConfig& loc)
 {
 	if (args.empty())
 		error("'index' needs at least one file", line);
 	for (size_t i = 0; i < args.size(); i++)
 		loc.addIndex(args[i]);
 }
-void	ParserConfig::parseLocAutoIndex(std::vector<std::string>& args, int line, LocationConfig& loc)
+
+void	ParserConfig::parseLocAutoIndex(const std::vector<std::string>& args, int line, LocationConfig& loc)
 {
 	if (args.size() != 1 || (args[0] != "on" && args[0] != "ON" && args[0] != "off" && args[0] != "OFF"))
 		error("AutoIndex must be either 'on' or 'off'", line);
 	loc.setAutoIndex(args[0] == "on" || args[0] == "ON");
 }
-void	ParserConfig::parseLocUploadDir(std::vector<std::string>& args, int line, LocationConfig& loc)
+
+void	ParserConfig::parseLocUploadDir(const std::vector<std::string>& args, int line, LocationConfig& loc)
 {
 	if (args.size() != 1)
 		error("'upload_dir' takes exactly one value", line);
 	loc.setUploadDir(args[0]);
 }
-void	ParserConfig::parseLocReturn(std::vector<std::string>& args, int line, LocationConfig& loc)
+
+void	ParserConfig::parseLocReturn(const std::vector<std::string>& args, int line, LocationConfig& loc)
 {
 	if (args.size() != 2)
 		error("'return' needs a code and a target, in that order", line);
-	int code = stoi(args[0]);
-	if (code < 300 || code > 399)
+	size_t code = 0;
+	if (!parseStrictSizeT(args[0], 399, code) || code < 300)
 		error("Return code must be 3xx, got " + args[0], line);
-	loc.setRedirect(code, args[1]);
+	loc.setRedirect(static_cast<int>(code), args[1]);
 }
-void	ParserConfig::parseLocCgiExt(std::vector<std::string>& args, int line, LocationConfig& loc)
+
+void	ParserConfig::parseLocCgiExt(const std::vector<std::string>& args, int line, LocationConfig& loc)
 {
 	if (args.size() != 2)
 		error("'cgi_ext' needs an extension and an interpreter", line);
-	if (args[0][0] != '.')
-		error("CGI extension must start with '.'. Got <" + args[0] + ">", line);
+	if (args[0].size() < 2 || args[0][0] != '.')
+		error("CGI extension must start with '.' followed by a name. Got <" + args[0] + ">", line);
 	loc.addCgi(args[0], args[1]);
 }
