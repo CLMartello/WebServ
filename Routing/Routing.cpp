@@ -2,6 +2,7 @@
 #include "../EventLoop/ClientRequest.hpp"
 #include "FileSystem/FileSystem.hpp"
 #include "FileSystem/FileSysInterface.hpp"
+#include "Cgi/Cgi.hpp"
 
 Routing::Routing()
     : _errorStatusCode(200)
@@ -100,13 +101,17 @@ void Routing::handleRedirect(HttpResponse& redirectResponse, const HttpRequest& 
     redirectResponse.setHttpRedirectResponse(request, config);
 }
 
-void Routing::handleCGI(const HttpRequest& request, const LocationConfig& config)
+void Routing::handleCGI( ClientRequest& client, const LocationConfig& config, const ServerConfig& serverConfig)
 {
-    (void)*&request;
-    (void)*&config;
-    _action = "CGI";
-    //CGI routeToCgi;
-    //routeToCgi.doSomething(request, locationConfig);
+    CgiRequest request;
+
+    // 1. Resolver el path seguro del script con buildPath().
+    // 2. Comprobar que el script existe y es ejecutable.
+    // 3. Copiar método, URI, query y body.
+    // 4. Convertir los headers HTTP a request.headers.
+    // 5. Obtener nombre y puerto del servidor.
+    // 6. Crear e iniciar Cgi.
+    // 7. Asociar el CGI al ClientRequest.
 }
 
 bool Routing::defineCGI(std::map<std::string, std::string> cgiConfig)

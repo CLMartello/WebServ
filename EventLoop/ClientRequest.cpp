@@ -1,14 +1,17 @@
 #include "EventLoop/ClientRequest.hpp"
 
 ClientRequest::ClientRequest()
-	: _id(0), _serverConfig(NULL), _responseBytesSent(0), _closeAfterResponse(false)
+	: _id(0), _serverConfig(NULL), _responseBytesSent(0), _closeAfterResponse(false), _cgi(NULL)
 {};
 
 ClientRequest::ClientRequest(int id)
-	: _id(id), _serverConfig(NULL), _responseBytesSent(0), _closeAfterResponse(false)
+	: _id(id), _serverConfig(NULL), _responseBytesSent(0), _closeAfterResponse(false), _cgi(NULL)
 {};
 
-ClientRequest::~ClientRequest(){};
+ClientRequest::~ClientRequest()
+{
+    clearCgi();
+}
 
 ClientRequest& ClientRequest::operator=(const ClientRequest& other)
 {
@@ -131,3 +134,28 @@ void ClientRequest::setHttpResponse(const HttpResponse& httpResponse)
 {
 	_httpResponse = httpResponse;
 };
+
+Cgi* ClientRequest::getCgi() const
+{
+    return _cgi;
+}
+
+void ClientRequest::setCgi(Cgi* cgi)
+{
+    clearCgi();
+    _cgi = cgi;
+}
+
+bool ClientRequest::hasCgi() const
+{
+    return _cgi != NULL;
+}
+
+void ClientRequest::clearCgi()
+{
+    if (_cgi)
+    {
+        delete _cgi;
+        _cgi = NULL;
+    }
+}

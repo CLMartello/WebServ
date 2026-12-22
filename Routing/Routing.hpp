@@ -31,11 +31,10 @@ private:
     void routeErrorHandler(HttpResponse &errorResponse, int errorNumber, const HttpRequest& request, const std::vector<std::string>& locationMethods, const ServerConfig& serverConfig);
     void defineAction(ClientRequest& client, const LocationConfig& config, const ServerConfig& serverConfig);
     void handleRedirect(HttpResponse &redirectResponse, const HttpRequest& request, const LocationConfig& config);
-    void handleCGI(const HttpRequest& request, const LocationConfig& config);
+    void handleCGI(ClientRequest& client, const LocationConfig& config, const ServerConfig& serverConfig);
     bool defineCGI(std::map<std::string, std::string> cgiConfig);
 
     void routingReset();
-
 };
 
 #endif

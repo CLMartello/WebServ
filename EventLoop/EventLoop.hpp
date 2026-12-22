@@ -25,6 +25,7 @@ class EventLoop
 		std::map<int, ClientRequest> 	_clientsRequest;
 		std::vector<pollfd> 			_fdsPoll;
 		NetworkManage					_network;
+		std::map<int, int>				_cgiFdToClient;
 		
 	public:
 		EventLoop();
@@ -43,6 +44,11 @@ class EventLoop
 		bool			sendWithPoll(int clientFd, const std::string* response = NULL);
 		ClientRequest&	getClient(int id);
 		pollfd&			getFdPoll(int clientFd);
+
+		void			registerCgiFds(int clientFd);
+		void			handleCgiEvent(int cgiFd, short events);
+		void			updateCgi(int clientFd);
+		void			removeCgiFds(int clientFd);
 };
 
 #endif

@@ -6,6 +6,7 @@
 #include "Responses/HttpResponse.hpp"
 #include "Server_Configuration/includes/ServerConfig.hpp"
 #include "HTTP/Parser.hpp"
+#include "Cgi/Cgi.hpp"
 #include <unistd.h>
 #include <poll.h>
 #include <string>
@@ -24,6 +25,7 @@ class ClientRequest
 		std::string		_responseBuffer;
 		std::size_t		_responseBytesSent;
 		bool			_closeAfterResponse;
+		Cgi* 			_cgi;
 
 	public:
 		ClientRequest();
@@ -52,6 +54,12 @@ class ClientRequest
 		void	setResponseBuffer(const std::string& response, bool closeAfterResponse);
 		void	advanceResponseBytes(std::size_t bytes);
 		void	clearResponseBuffer();
+
+		// CGI
+		Cgi*			getCgi() const;
+    	void			setCgi(Cgi* cgi);
+    	bool			hasCgi() const;
+    	void			clearCgi();
 };
 
 #endif
