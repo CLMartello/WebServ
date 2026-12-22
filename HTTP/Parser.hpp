@@ -19,6 +19,7 @@
 #define CRLF "\r\n"
 
 class ClientRequest;
+class ServerConfig;
 
 class Parser {
 public:
@@ -37,7 +38,7 @@ public:
     ~Parser();
 
     ParseResult parse(ClientRequest &client, const char* bytes, std::size_t size,
-                      const std::vector<LocationConfig>& locations);
+                          const ServerConfig& serverConfig);
     
     void setMaximumBodySize(std::size_t limit);                 
     void resetParser();

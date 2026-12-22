@@ -51,7 +51,7 @@ ssize_t	EventLoop::accionForRead(int clientFd)
 
 	// Parser request
 	getClient(clientFd).getParser().setMaximumBodySize(serverConfig->getMaxBodySize());
-	ParseResult result = getClient(clientFd).getParser().parse(getClient(clientFd), buffer, bytes, serverConfig->getLocations());
+	ParseResult result = getClient(clientFd).getParser().parse(getClient(clientFd), buffer, bytes, *serverConfig);
 
 	if (result._parsingStatus == COMPLETE || result._parsingStatus == ERROR)
 	{
@@ -69,4 +69,27 @@ ssize_t	EventLoop::accionForRead(int clientFd)
 			std::cerr << "Error sending response" << std::endl;
 	}
 	return (bytes);
+}
+
+void EventLoop::removeClient(int clientFd)
+{
+    close(clientFd);
+
+    for (std::size_t i = 0; i < _fdsPoll.size(); ++i)
+    {
+        if (_fdsPoll[i].fd == clientFd)
+        {
+            _fdsPoll.erase(_fdsPoll.begin() + i);
+            break;
+        }
+    }
+
+    for (std::size_t i = 0; i < _clientsRequest.size(); ++i)
+    {
+        if (_clientsRequest[i].getId() == clientFd)
+        {
+            _clientsRequest.erase(_clientsRequest.begin() + i);
+            break;
+        }
+    }
 }

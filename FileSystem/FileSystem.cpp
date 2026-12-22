@@ -143,7 +143,8 @@ FileResult uploadFile(const LocationConfig& loc, const std::string& name, const 
 			res.status = 403;
 			return res;
 		}
-		existed = true;
+		res.status = 409;
+		return res;
 	}
 	else if (errno == EACCES)
 	{

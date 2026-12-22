@@ -25,6 +25,7 @@ class EventLoop
 		std::vector<pollfd> 			_fdsPoll;
 		NetworkManage					_network;
 
+		void removeClient(int clientFd);
 		
 	public:
 		EventLoop();

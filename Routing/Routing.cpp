@@ -48,7 +48,10 @@ static bool matchMethod(const std::string& requestMethod, const std::vector<std:
     return (false);
 }
 
-void Routing::routeErrorHandler(HttpResponse &errorResponse, int errorNumber, const HttpRequest& request, const std::vector<std::string>& locationMethods)
+void Routing::routeErrorHandler(HttpResponse& errorResponse, int errorNumber,
+                       const HttpRequest& request,
+                       const std::vector<std::string>& locationMethods,
+                       const ServerConfig& serverConfig)
 {
     _errorStatusCode = errorNumber;
     _action = "ERROR";
@@ -66,10 +69,10 @@ void Routing::routeErrorHandler(HttpResponse &errorResponse, int errorNumber, co
         errorResponse.setHeader("Allow", value);
     }
 
-    errorResponse.setHttpErrorResponse(errorNumber, request);
+    errorResponse.setHttpErrorResponse(errorNumber, request, serverConfig);
 }
 
-void Routing::defineAction(ClientRequest& client, const LocationConfig& config)
+void Routing::defineAction(ClientRequest& client, const LocationConfig& config, const ServerConfig& serverConfig)
 {
     const HttpRequest& request = client.getHttpRequest();
     HttpResponse& fileResponse = client.getHttpResponse();
@@ -82,7 +85,7 @@ void Routing::defineAction(ClientRequest& client, const LocationConfig& config)
         file = handleFileRequest(config, method, request.getPath(), request.getQuery(), request.getBody());
 
     if (file.status >= 400)
-        fileResponse.setHttpErrorResponse(file.status, request);
+        fileResponse.setHttpErrorResponse(file.status, request, serverConfig);
     else if (method == "GET" && file.status == 200)
         fileResponse.setHttpStaticResponse(file.status, file.contentType, file.body, request);
     else if (method == "POST" && file.status == 201)
@@ -127,7 +130,7 @@ void Routing::routingReset()
     _errorStatusCode = 200;
 }
 
-void Routing::route(ClientRequest& client, const std::vector<LocationConfig>& config)
+void Routing::route(ClientRequest& client, const std::vector<LocationConfig>& config, const ServerConfig& serverConfig)
 {
     const HttpRequest& request = client.getHttpRequest(); 
 
@@ -135,7 +138,7 @@ void Routing::route(ClientRequest& client, const std::vector<LocationConfig>& co
     size_t posConfig = matchPath(_requestPath, config);
     
     if (posConfig == std::string::npos)
-        return (routeErrorHandler(client.getHttpResponse(), 404, request, std::vector<std::string>()));
+        return (routeErrorHandler(client.getHttpResponse(), 404, request, std::vector<std::string>(), serverConfig));
     
     _routeRoot = config[posConfig].getRoot();
 
@@ -146,13 +149,13 @@ void Routing::route(ClientRequest& client, const std::vector<LocationConfig>& co
 
     std::string method = request.getMethod();
     if (!matchMethod(method, config[posConfig].getMethods()))
-        return (routeErrorHandler(client.getHttpResponse(), 405, request, config[posConfig].getMethods()));
+        return (routeErrorHandler(client.getHttpResponse(), 405, request, config[posConfig].getMethods(), serverConfig));
 
     if (_requestPath.rfind(".") != std::string::npos && 
         defineCGI(config[posConfig].getCgi()))
         return (handleCGI(request, config[posConfig]));
 
-    defineAction(client, config[posConfig]);
+    defineAction(client, config[posConfig], serverConfig);
 }
 
 
