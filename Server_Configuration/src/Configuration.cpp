@@ -1,13 +1,18 @@
 #include "../includes/Configuration.hpp"
+#include <set>
+#include <utility>
 
-static bool	isExecutableFile(const std::string& str);
-static bool	isDirectory(const std::string& str);
-static void fail(const std::string who, const std::string msg);
-static void validateLocation(const ServerConfig& server, const LocationConfig& loc, const std::string who);
-static const std::string describe(const ServerConfig& server, size_t index);
-static void	ValidateAcrossServers(const std::vector<ServerConfig>& servers);
-static void	ValidateSingleServer(const ServerConfig& server, size_t index);
-static void	validateAllServers(const std::vector<ServerConfig>& servers);
+typedef std::pair<std::string, int>				HostPort;
+typedef std::pair<std::string, HostPort>		ServerBinding;
+
+static bool			isExecutableFile(const std::string& str);
+static bool			isDirectory(const std::string& str);
+static void			fail(const std::string& who, const std::string& msg);
+static void			validateLocation(const ServerConfig& server, const LocationConfig& loc, const std::string& who);
+static std::string	describe(const ServerConfig& server, size_t index);
+static void			ValidateAcrossServers(const std::vector<ServerConfig>& servers);
+static void			ValidateSingleServer(const ServerConfig& server, size_t index);
+static void			validateAllServers(const std::vector<ServerConfig>& servers);
 
 std::vector<ServerConfig>	getAllServers(const std::string& config_file)
 {
@@ -31,53 +36,46 @@ static void	ValidateSingleServer(const ServerConfig& server, size_t index)
 
 	// listen repeated on the same server
 	const std::vector<_interfaceStruct>& ifaces = server.getInterfaces();
+	std::set<HostPort> seenIfaces;
 	for (size_t i = 0; i < ifaces.size(); i++)
 	{
-		for (size_t j = i + 1; j < ifaces.size(); j++)
-		{
-			if (ifaces[i]._host == ifaces[j]._host && ifaces[i]._port == ifaces[j]._port)
-				fail(who, "duplicate listen on host:port");
-		}
+		if (!seenIfaces.insert(HostPort(ifaces[i]._host, ifaces[i]._port)).second)
+			fail(who, "duplicate listen on host:port");
 	}
 
 	// repeated location path
-	const std::vector<LocationConfig>& loc = server.getLocations();
-	for (size_t i = 0; i < loc.size(); i++)
+	const std::vector<LocationConfig>& locs = server.getLocations();
+	std::set<std::string> seenLocations;
+	for (size_t i = 0; i < locs.size(); i++)
 	{
-		for (size_t j = i + 1; j < loc.size(); j++)
-		{
-			if (loc[i].getPath() == loc[j].getPath())
-				fail(who, "duplicate location <" + loc[j].getPath() + ">");
-		}
+		if (!seenLocations.insert(locs[i].getPath()).second)
+			fail(who, "duplicate location <" + locs[i].getPath() + ">");
+		validateLocation(server, locs[i], who);
 	}
-
-	for (size_t i = 0; i < loc.size(); i++)
-		validateLocation(server, loc[i], who);
 }
 
 static void	ValidateAcrossServers(const std::vector<ServerConfig>& servers)
 {
+	std::map<ServerBinding, size_t> seenBindings;
+
 	for (size_t i = 0; i < servers.size(); i++)
 	{
-		for (size_t j = i + 1; j < servers.size(); j++)
+		const std::vector<_interfaceStruct>& ifaces = servers[i].getInterfaces();
+		for (size_t k = 0; k < ifaces.size(); k++)
 		{
-			if (servers[i].getName() != servers[j].getName())
-				continue;
-			const std::vector<_interfaceStruct>& ifaces_i = servers[i].getInterfaces();
-			const std::vector<_interfaceStruct>& ifaces_j = servers[j].getInterfaces();
-			for (size_t k = 0; k < ifaces_i.size(); k++)
+			ServerBinding key(servers[i].getName(), HostPort(ifaces[k]._host, ifaces[k]._port));
+			std::map<ServerBinding, size_t>::const_iterator it = seenBindings.find(key);
+			if (it != seenBindings.end())
 			{
-				for (size_t z = 0; z < ifaces_j.size(); z++)
-				{
-					if (ifaces_i[k]._host == ifaces_j[z]._host && ifaces_i[k]._port == ifaces_j[z]._port)
-						fail(describe(servers[j], j) + " and " + describe(servers[i], i), "same host:port pair and same _name");
-				}
+				fail(describe(servers[i], i) + " and " + describe(servers[it->second], it->second),
+					"same host:port pair and same _name");
 			}
+			seenBindings[key] = i;
 		}
 	}
 }
 
-static const std::string describe(const ServerConfig& server, size_t index)
+static std::string describe(const ServerConfig& server, size_t index)
 {
 	std::ostringstream oss;
 	oss << "server #" << (index + 1);
@@ -86,18 +84,18 @@ static const std::string describe(const ServerConfig& server, size_t index)
 	return oss.str();
 }
 
-static void validateLocation(const ServerConfig& server, const LocationConfig& loc, const std::string who)
+static void validateLocation(const ServerConfig& server, const LocationConfig& loc, const std::string& who)
 {
 	const std::string where = who + " location <" + loc.getPath() + ">";
 
 	if (loc.getPath().empty() || loc.getPath()[0] != '/')
-		fail (where, "path must start with '/'");
+		fail(where, "path must start with '/'");
 	if (loc.getRedirectCode() != 0)
 		return;
 	if (loc.getMethods().empty())
 		fail(where, "no allowed methods (useless)");
 
-	const std::string root = server.getRootFor(loc);
+	const std::string& root = server.getRootFor(loc);
 	if (root.empty())
 		fail(where, "no root");
 	if (!isDirectory(root))
@@ -113,7 +111,7 @@ static void validateLocation(const ServerConfig& server, const LocationConfig& l
 	}
 }
 
-static void fail(const std::string who, const std::string msg)
+static void fail(const std::string& who, const std::string& msg)
 {
 	throw std::runtime_error(who + ": " + msg);
 }
@@ -128,7 +126,7 @@ static bool	isDirectory(const std::string& str)
 static bool	isExecutableFile(const std::string& str)
 {
 	struct stat st;
-	return (stat(str.c_str(), &st) == 0 && 
+	return (stat(str.c_str(), &st) == 0 &&
 			S_ISREG(st.st_mode) &&
 			access(str.c_str(), X_OK) == 0);
 }

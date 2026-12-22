@@ -2,7 +2,7 @@
 
 static bool isBlank(char c)
 {
-	return (c == ' ' || (c >= '\a' && c <= '\t') || (c >= '\v' && c <= '\r'));
+	return (c == ' ' || c == '\t' || c == '\r' || c == '\v' || c == '\f');
 }
 
 static bool isSpecial(char c)
@@ -13,6 +13,7 @@ static bool isSpecial(char c)
 std::vector<Token> tokenize(const std::string& content)
 {
 	std::vector<Token>	tokens;
+	tokens.reserve(content.size() / 6);
 	int	line = 1;
 	size_t	i = 0;
 

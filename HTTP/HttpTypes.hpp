@@ -4,6 +4,8 @@
 
 # include <string>
 
+#define CRLF "\r\n"
+
 enum parsingStatus {
     INCOMPLETE,
     COMPLETE,

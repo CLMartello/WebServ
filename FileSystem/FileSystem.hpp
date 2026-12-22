@@ -13,6 +13,8 @@
 #include <sys/stat.h>
 #include <dirent.h>
 #include <algorithm>
+#include <map>
+#include <utility>
 #include <vector>
 
 enum PathType
@@ -26,10 +28,11 @@ enum PathType
 
 struct FileResult
 {
-	int			status;
-	std::string	body;
-	std::string	contentType;
-	std::string	location;
+	int												status;
+	std::string										body;
+	std::string										contentType;
+	std::string										location;
+	std::vector<std::pair<std::string, std::string> >	headers;
 
 	FileResult() : status(500) {}
 };

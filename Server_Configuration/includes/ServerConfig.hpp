@@ -22,7 +22,7 @@ public:
 
 	//helpers
 	const LocationConfig*	findLocation(const std::string& uri)const;
-	std::string				getRootFor(const LocationConfig& location)const;
+	const std::string&		getRootFor(const LocationConfig& location)const;
 
 	//getters
 	const std::vector<_interfaceStruct>&	getInterfaces()const;

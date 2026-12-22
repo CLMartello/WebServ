@@ -9,6 +9,8 @@ CC = c++
 
 INC = -I ./
 
+PARAM = config_files/standard.config
+
 ###############################################################################
 #                              Builds' Directory                              #
 ###############################################################################
@@ -39,6 +41,7 @@ SRC_FILES := 	./Network/NetworkManage.cpp \
 				./FileSystem/FileSystem.cpp \
 				./FileSystem/FileSysInterface.cpp \
 				\
+				./Cgi/Cgi.cpp \
 				main.cpp
 
 OBJ_FILES := $(patsubst %.cpp,$(BUILD_DIR)/%.o,$(patsubst ./%,%,$(SRC_FILES)))
@@ -105,6 +108,7 @@ valgrind: $(NAME_1) $(PARAM)
 	@echo "$(YELLOW)Running on Valgrind$(RESET)"
 	@valgrind --leak-check=full \
 	--show-leak-kinds=all \
+	--track-fds=yes \
 	./$(NAME_1) $(PARAM)
 
 ###############################################################################

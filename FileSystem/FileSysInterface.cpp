@@ -37,7 +37,7 @@ FileResult handleFileRequest(const LocationConfig& loc, const std::string& metho
 		if (res.status == 201)
 		{
 			res.location = locPath;
-			if (locPath[locPath.size() - 1] != '/')
+			if (!locPath.empty() && locPath[locPath.size() - 1] != '/')
 				res.location += "/";
 			res.location += urlEncode(name);
 		}
