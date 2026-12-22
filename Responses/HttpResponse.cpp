@@ -46,8 +46,11 @@ void HttpResponse::setContentLengthAndConnection(const HttpRequest& request)
     createFinalResponse();
 }
 
-void HttpResponse::setHttpErrorResponse(int errorNumber, const HttpRequest& request)
+void HttpResponse::setHttpErrorResponse(int errorNumber, const HttpRequest& request, const ServerConfig& serverConfig)
 {
+    (void)serverConfig;
+    //need to findErrorPage();
+
     if (errorNumber == 400)
         _statusLineMessage = "Bad Request";
     else if (errorNumber == 403)

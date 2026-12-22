@@ -44,14 +44,14 @@ ParseResult Parser::parse(ClientRequest &client, const char* bytes, std::size_t 
     {
         _result._parsingStatus = COMPLETE;
         client.getHttpRequest() = getHttpRequest();
-        client.getRouting().route(client, serverConfig.getLocations());
+        client.getRouting().route(client, serverConfig.getLocations(), serverConfig);
         //resetParser();
     }
     if (_state == FAILED)
     {
         _result._parsingStatus = ERROR;
         client.getHttpRequest() = getHttpRequest();
-        client.getHttpResponse().setHttpErrorResponse(_result._errorStatusCode, client.getHttpRequest());
+        client.getHttpResponse().setHttpErrorResponse(_result._errorStatusCode, client.getHttpRequest(), serverConfig);
         //resetParser();
     }
 

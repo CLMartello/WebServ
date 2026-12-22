@@ -16,6 +16,7 @@
 #define CRLF "\r\n"
 
 class Routing;
+class ServerConfig;
 
 class HttpResponse {
 private:
@@ -36,7 +37,7 @@ public:
     HttpResponse();
     ~HttpResponse();
 
-    void setHttpErrorResponse(int errorNumber, const HttpRequest& request);
+    void setHttpErrorResponse(int errorNumber, const HttpRequest& request, const ServerConfig& serverConfig);
     void setHttpRedirectResponse(const HttpRequest& request, const LocationConfig& config);
     void setHttpUploadResponse(std::string location, const HttpRequest& request);
     void setHttpDeleteResponse(const HttpRequest& request);

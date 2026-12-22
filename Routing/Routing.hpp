@@ -12,13 +12,14 @@
 
 class HttpResponse;
 class ClientRequest;
+class ServerConfig;
 
 class Routing {
 public:
     Routing();
     ~Routing();
 
-    void route(ClientRequest &client, const std::vector<LocationConfig>& config);
+    void route(ClientRequest &client, const std::vector<LocationConfig>& config, const ServerConfig& serverConfig);
 
 private:
     std::string _action;
@@ -27,8 +28,8 @@ private:
     int         _errorStatusCode;
 
     size_t matchPath(const std::string& requestPath, const std::vector<LocationConfig>& location) const;
-    void routeErrorHandler(HttpResponse &errorResponse, int errorNumber, const HttpRequest& request, const std::vector<std::string>& locationMethods);
-    void defineAction(ClientRequest& client, const LocationConfig& config);
+    void routeErrorHandler(HttpResponse &errorResponse, int errorNumber, const HttpRequest& request, const std::vector<std::string>& locationMethods, const ServerConfig& serverConfig);
+    void defineAction(ClientRequest& client, const LocationConfig& config, const ServerConfig& serverConfig);
     void handleRedirect(HttpResponse &redirectResponse, const HttpRequest& request, const LocationConfig& config);
     void handleCGI(const HttpRequest& request, const LocationConfig& config);
     bool defineCGI(std::map<std::string, std::string> cgiConfig);
