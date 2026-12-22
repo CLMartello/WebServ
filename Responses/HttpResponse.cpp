@@ -106,6 +106,10 @@ void HttpResponse::setHttpErrorResponse(int errorNumber, const HttpRequest& requ
 void HttpResponse::setHttpRedirectResponse(const HttpRequest& request, const LocationConfig& config)
 {
     _errorStatusCode = config.getRedirectCode();
+
+    if (_errorStatusCode == 301)
+        _statusLineMessage = "Moved Permanently";
+    
     setHeader("Location", config.getRedirectTarget());
     setHeader("Content-Length", "0");
 
@@ -121,7 +125,7 @@ void HttpResponse::setHttpUploadResponse(std::string location, const HttpRequest
     _statusLineMessage = "Created";
 
     setHeader("Location", location);
-    setHeader("Content-Type:", "text/plain");
+    setHeader("Content-Type", "text/plain");
     setBody("File uploaded");
     setContentLengthAndConnection(request);
 }
