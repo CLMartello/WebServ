@@ -1,8 +1,8 @@
 #include "EventLoop/ClientRequest.hpp"
 
-ClientRequest::ClientRequest(){};
+ClientRequest::ClientRequest() : _id(0), _serverConfig(NULL) {};
 
-ClientRequest::ClientRequest(int id) : _id(id) {};
+ClientRequest::ClientRequest(int id) : _id(id), _serverConfig(NULL) {};
 
 ClientRequest::~ClientRequest(){};
 
@@ -16,6 +16,7 @@ ClientRequest& ClientRequest::operator=(const ClientRequest& other)
 		this->_httpRequest = other._httpRequest;
 		this->_routing = other._routing;
 		this->_httpResponse = other._httpResponse;
+		this->_serverConfig = other._serverConfig;
 	}
 	return (*this);
 };
@@ -50,6 +51,11 @@ HttpResponse& ClientRequest::getHttpResponse()
 	return (_httpResponse);
 };
 
+const ServerConfig* ClientRequest::getServerConfig() const
+{
+	return (_serverConfig);
+};
+
 void ClientRequest::setId(int id)
 {
 	_id = id;
@@ -74,6 +80,12 @@ void ClientRequest::setRouting(const Routing& routing)
 {
 	_routing = routing;
 };
+
+void ClientRequest::setServerConfig(const ServerConfig* serverConfig)
+{
+	_serverConfig = serverConfig;
+};
+
 
 void ClientRequest::setHttpResponse(const HttpResponse& httpResponse)
 {

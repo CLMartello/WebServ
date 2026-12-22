@@ -28,6 +28,6 @@ int	main()
 	Network.initialize();
 
 	// Elevenlopp acept and response
-	ElentLoop event = ElentLoop(Servers, Network);
+	EventLoop event = EventLoop(Servers, Network);
 	event.acceptPoll();
 }

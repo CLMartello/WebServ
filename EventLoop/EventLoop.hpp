@@ -10,7 +10,14 @@
 #include <poll.h>
 #include <vector>
 
-class ElentLoop
+#define RED "\033[1;31m"
+#define GREEN  "\033[1;32m"
+#define YELLOW  "\033[1;33m"
+#define BLUE  "\033[1;34m"
+#define RESET  "\033[0m"
+
+
+class EventLoop
 {
 	private:
 		std::vector<ServerConfig>		_config;
@@ -20,10 +27,10 @@ class ElentLoop
 
 		
 	public:
-		ElentLoop();
-		ElentLoop(std::vector<ServerConfig> config, NetworkManage network);
-		ElentLoop& operator=(const ElentLoop& other);
-		~ElentLoop();
+		EventLoop();
+		EventLoop(std::vector<ServerConfig> config, NetworkManage network);
+		EventLoop& operator=(const EventLoop& other);
+		~EventLoop();
 
 		//helpers
 		void	acceptConnectionWithPoll(int serverFd);

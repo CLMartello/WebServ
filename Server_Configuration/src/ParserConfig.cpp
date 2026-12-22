@@ -109,7 +109,8 @@ ServerConfig	ParserConfig::parseServer()
 	expect("}");
 
 	if (server.getInterfaces().empty())
-		error("Server has no 'listen' directive", startLine);
+		error("Server has no 'listen' diretive", startLine);
+	server.applyLocationRootDefaults();
 	return server;
 }
 

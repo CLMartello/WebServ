@@ -7,6 +7,7 @@
 # include "ParserUtils.hpp"
 # include "../Responses/HttpResponse.hpp"
 # include "../Routing/Routing.hpp"
+# include "../Server_Configuration/includes/LocationConfig.hpp"
 
 # include <string>
 # include <iostream>
@@ -14,6 +15,10 @@
 # include <climits>
 # include <cerrno>
 # include <set>
+
+#define CRLF "\r\n"
+
+class ClientRequest;
 
 class Parser {
 public:
@@ -31,7 +36,11 @@ public:
     Parser();
     ~Parser();
 
-    ParseResult parse(const char* bytes, std::size_t size);
+    ParseResult parse(ClientRequest &client, const char* bytes, std::size_t size,
+                      const std::vector<LocationConfig>& locations);
+    
+    void setMaximumBodySize(std::size_t limit);                 
+    void resetParser();
 
 private:
     HttpRequest _httpRequest;
@@ -61,8 +70,6 @@ private:
     bool parseTrailers();
 
     const HttpRequest getHttpRequest() const;
-    void resetParser();
-
 };
 
 #endif

@@ -1,11 +1,12 @@
-#include "Parser.hpp"
+#include "HTTP/Parser.hpp"
+#include "EventLoop/ClientRequest.hpp"
 
 Parser::Parser()
     :   _state(REQUEST_LINE),
         _contentLength(0),
         _bodyBytesReceived(0),
         _currentChunkSize(0),
-        _maximumBodySize(1024 * 1024), //need to be get from config object
+        _maximumBodySize(1024 * 1024),
         _hasHost(false),
         _hasContentLength(false),
         _isChunked(false)   
@@ -14,7 +15,8 @@ Parser::Parser()
 
 Parser::~Parser() {}
 
-ParseResult Parser::parse(const char* bytes, std::size_t size)
+ParseResult Parser::parse(ClientRequest &client, const char* bytes, std::size_t size,
+                          const std::vector<LocationConfig>& locations)
 {
     bool continueParse = true;
     _result._parsingStatus = INCOMPLETE;
@@ -40,21 +42,17 @@ ParseResult Parser::parse(const char* bytes, std::size_t size)
     }
     if (_state == FINISHED)
     {
-        HttpRequest currentRequest;
-
         _result._parsingStatus = COMPLETE;
-        currentRequest = getHttpRequest();
-        //Routing routeRequest;
-        //routeRequest.route(currentRequest, config.getConfig());
+        client.getHttpRequest() = getHttpRequest();
+        client.getRouting().route(client, locations);
+        //resetParser();
     }
     if (_state == FAILED)
     {
-        HttpRequest currentRequest;
-        HttpResponse errorResponse;
-
         _result._parsingStatus = ERROR;
-        currentRequest = getHttpRequest();
-        errorResponse.setHttpErrorResponse(_result._errorStatusCode, currentRequest);
+        client.getHttpRequest() = getHttpRequest();
+        client.getHttpResponse().setHttpErrorResponse(_result._errorStatusCode, client.getHttpRequest());
+        //resetParser();
     }
 
     return (_result);
@@ -299,10 +297,24 @@ const HttpRequest Parser::getHttpRequest() const
     return (_httpRequest);
 }
 
+void Parser::setMaximumBodySize(std::size_t limit)
+{
+    _maximumBodySize = limit;
+    std::cout << "The maximun body size is: " << _maximumBodySize << std::endl;
+}
+
 void Parser::resetParser()
 {
     _httpRequest.resetHttpRequest();
     _result._parsingStatus = INCOMPLETE;
     _result._errorStatusCode = 0;
     _state = REQUEST_LINE;
+
+    _contentLength = 0;
+    _bodyBytesReceived = 0;
+    _currentChunkSize = 0;
+    
+    _hasHost = false;
+    _hasContentLength = false;
+    _isChunked = false; 
 }

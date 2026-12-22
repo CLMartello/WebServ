@@ -20,6 +20,7 @@ class NetworkManage
 		
 		void							initialize();
 		std::vector<ListeningSocket>	getSockets();
+		const ListeningSocket*			getSocket(int fd) const;
 };
 
 #endif

@@ -13,6 +13,7 @@
 # include <iostream>
 # include <vector>
 #include <sstream>
+#define CRLF "\r\n"
 
 class Routing;
 
@@ -28,7 +29,7 @@ private:
 
     void setContentLengthAndConnection(const HttpRequest& request);
     void createFinalResponse();
-    void printHttpResponse();
+    void printHttpResponse() const;
 
 public:
 
@@ -45,7 +46,7 @@ public:
     void setBody(std::string body);
 
     const std::string getFinalResponse() const;
-
+    void resetHttpResponse();
 };
 
 
