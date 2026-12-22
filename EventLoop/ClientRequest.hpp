@@ -30,6 +30,7 @@ class ClientRequest
 	public:
 		ClientRequest();
 		ClientRequest(int id);
+		ClientRequest(const ClientRequest& other);
 		ClientRequest& operator=(const ClientRequest& other);
 		~ClientRequest();
 
