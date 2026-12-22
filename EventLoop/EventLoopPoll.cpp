@@ -32,19 +32,40 @@ void EventLoop::acceptPoll()
 
 		for (size_t i=0; i < _fdsPoll.size(); i++)
         {
-            if (_fdsPoll[i].revents & POLLIN)
+			if (i >= serversCount && (_fdsPoll[i].revents & (POLLERR | POLLHUP | POLLNVAL)))
+			{
+				closeClientFd(_fdsPoll[i].fd);
+				i--;
+				continue;
+			}
+
+			if (i < serversCount)
             {
-                std::cout << "\n->Activity in FD: " << _fdsPoll[i].fd << std::endl;
-				if (i < serversCount)
-                	acceptConnectionWithPoll(_fdsPoll[i].fd);
-				else
-            		readClientWithPoll(_fdsPoll[i].fd);
+				if (_fdsPoll[i].revents & POLLIN)
+				{
+					std::cout << "\n->Activity in FD: " << _fdsPoll[i].fd << std::endl;
+					acceptConnectionWithPoll(_fdsPoll[i].fd);
+				}
             }
-            else if (i >= serversCount && (_fdsPoll[i].revents & (POLLERR | POLLHUP | POLLNVAL)))
+			else
             {
-            	close(_fdsPoll[i].fd);
-            	_fdsPoll.erase(_fdsPoll.begin() + i);
-            	i--;
+				int clientFd = _fdsPoll[i].fd;
+				if ((_fdsPoll[i].revents & POLLOUT)	&& sendWithPoll(clientFd))
+				{
+					closeClientFd(clientFd);
+					i--;
+					continue;
+				}
+				if ((_fdsPoll[i].revents & POLLIN) && getClient(clientFd).getResponseBuffer().empty())
+				{
+					size_t pollSize = _fdsPoll.size();
+					readClientWithPoll(clientFd);
+					if (_fdsPoll.size() < pollSize)
+					{
+						i--;
+						continue;
+					}
+				}
             }
         }
 
@@ -93,9 +114,21 @@ void EventLoop::closeClientFd(int clientFd)
 			break;
 		}
 	}
-
 	_clientsRequest.erase(clientFd);
 }
+
+pollfd&	EventLoop::getFdPoll(int clientFd)
+{
+	for (size_t i = 0; i < _fdsPoll.size(); ++i)
+	{
+		if (_fdsPoll[i].fd == clientFd)
+		{
+			return (_fdsPoll[i]);
+		}
+	}
+	throw std::runtime_error("[EventLoop] Error with getFDpoll");
+}
+
 
 void EventLoop::readClientWithPoll(int clientFd)
 {

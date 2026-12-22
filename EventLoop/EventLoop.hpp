@@ -40,7 +40,9 @@ class EventLoop
 		void			createPoll();
 		void			closeClientFd(int clientFd);
 		ssize_t			accionForRead(int clientFd);
+		bool			sendWithPoll(int clientFd, const std::string* response = NULL);
 		ClientRequest&	getClient(int id);
+		pollfd&			getFdPoll(int clientFd);
 };
 
 #endif

@@ -50,17 +50,44 @@ ssize_t	EventLoop::accionForRead(int clientFd)
 	if (result._parsingStatus == COMPLETE || result._parsingStatus == ERROR)
 	{
 		std::string response = getClient(clientFd).getHttpResponse().getFinalResponse();
-		ssize_t sent = send(clientFd, response.c_str(), response.size(), 0);
-
-		// If close connection my side
-		if (getClient(clientFd).getHttpRequest().getCloseConnection())
-			return (0);
-		
-		getClient(clientFd).getParser().resetParser();
-		getClient(clientFd).getHttpResponse().resetHttpResponse();
-
-		if (sent == -1)
-			std::cerr << "Error sending response" << std::endl;
+		sendWithPoll(clientFd, &response);
 	}
 	return (bytes);
+}
+
+bool	EventLoop::sendWithPoll(int clientFd, const std::string* response)
+{
+	ClientRequest& client = getClient(clientFd);
+
+	if (response != NULL)
+	{
+		client.setResponseBuffer(*response, client.getHttpRequest().getCloseConnection());
+		client.getPullFd().events = POLLOUT;
+		getFdPoll(client.getId()).events = POLLOUT;
+		return (false);
+	}
+
+	const std::string& buffer = client.getResponseBuffer();
+	std::size_t bytesSent = client.getResponseBytesSent();
+
+	ssize_t sent = send(clientFd, buffer.data() + bytesSent, buffer.size() - bytesSent, MSG_NOSIGNAL);
+	if (sent == 0)
+		return (true);
+	if (sent < 0)
+		return (false);
+
+	client.advanceResponseBytes(static_cast<std::size_t>(sent));
+	if (client.getResponseBytesSent() < buffer.size())
+		return (false);
+
+	client.clearResponseBuffer();
+	client.getPullFd().events = POLLIN;
+	getFdPoll(client.getId()).events = POLLIN;
+
+	if (client.getCloseAfterResponse())
+		return (true);
+
+	client.getParser().resetParser();
+	client.getHttpResponse().resetHttpResponse();
+	return (false);
 }
