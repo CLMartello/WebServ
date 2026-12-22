@@ -103,15 +103,9 @@ void Routing::handleRedirect(HttpResponse& redirectResponse, const HttpRequest& 
 
 void Routing::handleCGI( ClientRequest& client, const LocationConfig& config, const ServerConfig& serverConfig)
 {
-    CgiRequest request;
-
-    // 1. Resolver el path seguro del script con buildPath().
-    // 2. Comprobar que el script existe y es ejecutable.
-    // 3. Copiar método, URI, query y body.
-    // 4. Convertir los headers HTTP a request.headers.
-    // 5. Obtener nombre y puerto del servidor.
-    // 6. Crear e iniciar Cgi.
-    // 7. Asociar el CGI al ClientRequest.
+    (void)config;
+    routeErrorHandler(client.getHttpResponse(), 501, client.getHttpRequest(),
+                      std::vector<std::string>(), serverConfig);
 }
 
 bool Routing::defineCGI(std::map<std::string, std::string> cgiConfig)
@@ -158,9 +152,8 @@ void Routing::route(ClientRequest& client, const std::vector<LocationConfig>& co
 
     if (_requestPath.rfind(".") != std::string::npos && 
         defineCGI(config[posConfig].getCgi()))
-        return (handleCGI(request, config[posConfig]));
+        return (handleCGI(client, config[posConfig], serverConfig));
 
     defineAction(client, config[posConfig], serverConfig);
 }
-
 
