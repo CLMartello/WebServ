@@ -2,7 +2,14 @@
 #include <algorithm>
 
 ServerConfig::ServerConfig() : _maxBodySize(1048576) {}//maxBodySize defaults to 1MB
-ServerConfig::ServerConfig(const ServerConfig &other) { *this = other;}
+ServerConfig::ServerConfig(const ServerConfig &other)
+	: _interfaces(other._interfaces),
+	  _root(other._root),
+	  _name(other._name),
+	  _maxBodySize(other._maxBodySize),
+	  _errorPages(other._errorPages),
+	  _locations(other._locations)
+{}
 ServerConfig& ServerConfig::operator=(const ServerConfig &other)
 {
 	if (this != &other)
@@ -21,22 +28,34 @@ ServerConfig::~ServerConfig() {}
 //helpers
 const LocationConfig*	ServerConfig::findLocation(const std::string& uri)const
 {
+	size_t	uriLen = uri.find('?');
+	if (uriLen == std::string::npos)
+		uriLen = uri.size();
+
 	const LocationConfig*	best = NULL;
 	size_t	bestLen = 0;
 
-	for (size_t i = 0; i < _locations.size(); i++) //trasverse each one of the locations
+	for (size_t i = 0; i < _locations.size(); i++)
 	{
-		const std::string& path = _locations[i].getPath();
-		//		URI matches location path			no location was found OR a longer path was found
-		if (uri.compare(0, path.size(), path) == 0 && (best == NULL || path.size() > bestLen))
+		const std::string&	path = _locations[i].getPath();
+		size_t	pathLen = path.size();
+		if (pathLen == 0 || pathLen > uriLen || uri.compare(0, pathLen, path) != 0)
+			continue;
+
+		bool	boundaryOk = (path == "/")
+			|| (uriLen == pathLen)
+			|| (path[pathLen - 1] == '/')
+			|| (uri[pathLen] == '/');
+
+		if (boundaryOk && (best == NULL || pathLen > bestLen))
 		{
 			best = &_locations[i];
-			bestLen = path.size();
+			bestLen = pathLen;
 		}
 	}
 	return best;
 }
-std::string	ServerConfig::getRootFor(const LocationConfig& location)const
+const std::string&	ServerConfig::getRootFor(const LocationConfig& location)const
 {
 	if (location.hasRoot())
 		return location.getRoot();

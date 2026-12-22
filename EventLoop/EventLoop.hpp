@@ -25,7 +25,6 @@ class EventLoop
 		std::map<int, ClientRequest> 	_clientsRequest;
 		std::vector<pollfd> 			_fdsPoll;
 		NetworkManage					_network;
-
 		
 	public:
 		EventLoop();

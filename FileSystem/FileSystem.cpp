@@ -1,21 +1,34 @@
 #include "FileSystem.hpp"
 
-FileResult serveDirectory(const std::string& path,const std::string& uri, const LocationConfig& loc)
+FileResult serveDirectory(const std::string& path, const std::string& uri, const LocationConfig& loc)
 {
 	FileResult res;
 	res.status = 403;
-	
-	if (uri[uri.size() - 1] != '/' || uri.empty())
+
+	std::string uriPath = uri;
+	std::string querySuffix;
+	size_t qPos = uri.find('?');
+	if (qPos != std::string::npos)
+	{
+		uriPath = uri.substr(0, qPos);
+		querySuffix = uri.substr(qPos);
+	}
+
+	if (uriPath.empty() || uriPath[uriPath.size() - 1] != '/')
 	{
 		res.status = 301;
-		res.location = uri + "/";
+		res.location = uriPath + "/" + querySuffix;
 		return res;
 	}
+
+	std::string basePath = path;
+	if (!basePath.empty() && basePath[basePath.size() - 1] != '/')
+		basePath += "/";
 
 	const std::vector<std::string>& indexes = loc.getIndex();
 	for (size_t i = 0; i < indexes.size(); i++)
 	{
-		std::string wholePath = path + "/" + indexes[i];
+		std::string wholePath = basePath + indexes[i];
 		if (getPathType(wholePath) == PATH_FILE)
 			return serveFile(wholePath);
 	}
@@ -36,7 +49,7 @@ FileResult serveDirectory(const std::string& path,const std::string& uri, const 
 			continue;
 		dirEntry e;
 		e.name = name;
-		e.isDir = (getPathType(path + "/" + name) == PATH_DIRECTORY);
+		e.isDir = (getPathType(basePath + name) == PATH_DIRECTORY);
 		entries.push_back(e);
 	}
 	closedir(dir);
@@ -45,7 +58,7 @@ FileResult serveDirectory(const std::string& path,const std::string& uri, const 
 
 	res.status = 200;
 	res.contentType = "text/html";
-	res.body = "<html><body><h1>Index of " + htmlEscape(uri) + "</h1><ul>\n";
+	res.body = "<html><body><h1>Index of " + htmlEscape(uriPath) + "</h1><ul>\n";
 	for (size_t i = 0; i < entries.size(); i++)
 	{
 		std::string suffix = entries[i].isDir ? "/" : "";
@@ -71,10 +84,26 @@ FileResult serveFile(const std::string& path)
 FileResult deleteFile(const std::string& path)
 {
 	FileResult res;
+	struct stat st;
 
+	if (stat(path.c_str(), &st) != 0)
+	{
+		if (errno == ENOENT || errno == ENOTDIR)
+			res.status = 404;
+		else if (errno == EACCES)
+			res.status = 403;
+		else
+			res.status = 500;
+		return res;
+	}
+	if (S_ISDIR(st.st_mode))
+	{
+		res.status = 403;
+		return res;
+	}
 	if (unlink(path.c_str()) == 0)
 		res.status = 204;
-	else if(errno == ENOENT)
+	else if (errno == ENOENT)
 		res.status = 404;
 	else if (errno == EACCES || errno == EPERM || errno == EISDIR)
 		res.status = 403;
@@ -100,28 +129,46 @@ FileResult uploadFile(const LocationConfig& loc, const std::string& name, const 
 		return res;
 	}
 
-	const std::string full = dir + "/" + name;
-	if (getPathType(full) != PATH_NOT_FOUND)
+	std::string full = dir;
+	if (!full.empty() && full[full.size() - 1] != '/')
+		full += "/";
+	full += name;
+
+	bool existed = false;
+	struct stat st;
+	if (stat(full.c_str(), &st) == 0)
 	{
-		res.status = 409; //file must not already exist.
+		if (!S_ISREG(st.st_mode))
+		{
+			res.status = 403;
+			return res;
+		}
+		res.status = 409;
+		return res;
+	}
+	else if (errno == EACCES)
+	{
+		res.status = 403;
 		return res;
 	}
 
-	std::ofstream out(full.c_str(), std::ios::out | std::ios::binary);
+	std::ofstream out(full.c_str(), std::ios::out | std::ios::binary | std::ios::trunc);
 	if (!out.is_open())
 	{
-		res.status = (errno == EACCES) ? 403 : 500;// EACCES means FORBIDDEN. 500 means internal error
+		res.status = (errno == EACCES || errno == EPERM || errno == EISDIR) ? 403 : 500;
 		return res;
 	}
-	out.write(body.data(), static_cast<std::streamsize>(body.size()));
+	if (!body.empty())
+		out.write(body.data(), static_cast<std::streamsize>(body.size()));
 	out.close();
 	if (out.fail())
 	{
+		unlink(full.c_str());
 		res.status = 500;
 		return res;
 	}
 
-	res.status = 201;
+	res.status = existed ? 200 : 201;
 	return res;
 }
 
@@ -144,7 +191,10 @@ bool buildPath(const ServerConfig& server, const LocationConfig& loc, const std:
 	if (decoded.empty() || decoded[0] != '/' || hasDotDot(decoded)) // security checks: path cannot be out of the server's domain
 		return false;
 
-	path = server.getRootFor(loc) + decoded;
+	std::string root = server.getRootFor(loc);
+	while (!root.empty() && root[root.size() - 1] == '/')
+		root.erase(root.size() - 1);
+	path = root + decoded;
 	return true;
 }
 
@@ -180,17 +230,20 @@ std::string getContentType(const std::string& path)
 {
 	static std::map<std::string, std::string> types;
 
-	types["html"]	= "text/html";
-	types["htm"]	= "text/html";
-	types["css"]	= "text/css";
-	types["js"]		= "application/javascript";
-	types["txt"]	= "text/plain";
-	types["png"]	= "image/png";
-	types["jpg"]	= "image/jpeg";
-	types["jpeg"]	= "image/jpeg";
-	types["gif"]	= "image/gif";
-	types["ico"]	= "image/x-icon";
-	types["pdf"]	= "application/pdf";
+	if (types.empty())
+	{
+		types["html"]	= "text/html";
+		types["htm"]	= "text/html";
+		types["css"]	= "text/css";
+		types["js"]		= "application/javascript";
+		types["txt"]	= "text/plain";
+		types["png"]	= "image/png";
+		types["jpg"]	= "image/jpeg";
+		types["jpeg"]	= "image/jpeg";
+		types["gif"]	= "image/gif";
+		types["ico"]	= "image/x-icon";
+		types["pdf"]	= "application/pdf";
+	}
 
 	size_t slash = path.find_last_of('/');
 	size_t dot = path.find_last_of('.');
@@ -199,7 +252,7 @@ std::string getContentType(const std::string& path)
 
 	std::string ext = path.substr(dot + 1);
 	for (size_t i = 0; i < ext.size(); i++)
-		ext[i] = std::tolower(static_cast<unsigned char>(ext[i]));
+		ext[i] = static_cast<char>(std::tolower(static_cast<unsigned char>(ext[i])));
 
 	std::map<std::string, std::string>::const_iterator it = types.find(ext);
 	if (it == types.end())
@@ -212,9 +265,17 @@ bool readFileBinary(const std::string& path, std::string& body)
 	std::ifstream file(path.c_str(), std::ios::in | std::ios::binary);
 	if (!file.is_open())
 		return false;
-	std::stringstream buffer;
-	buffer << file.rdbuf();
-	body = buffer.str();
+	body.clear();
+	char buf[4096];
+	while (file.read(buf, sizeof(buf)))
+		body.append(buf, static_cast<size_t>(file.gcount()));
+	if (file.gcount() > 0)
+		body.append(buf, static_cast<size_t>(file.gcount()));
+	if (file.bad())
+	{
+		body.clear();
+		return false;
+	}
 	return true;
 }
 
@@ -249,7 +310,8 @@ bool urlDecode(const std::string& in, std::string& out)
 		}
 		if (i + 2 >= in.size()) //not enough characters after '%'
 			return false;
-		if (!std::isxdigit(in[i + 1]) || !std::isxdigit(in[i + 2])) //checks if the two characters after '%' are hexadecimal digits (i.e. from 0 to f/F)
+		if (!std::isxdigit(static_cast<unsigned char>(in[i + 1]))
+			|| !std::isxdigit(static_cast<unsigned char>(in[i + 2]))) //checks if the two characters after '%' are hexadecimal digits (i.e. from 0 to f/F)
 			return false;
 
 		char hex[3] = {in[i + 1], in[i + 2], '\0'};

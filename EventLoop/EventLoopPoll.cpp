@@ -84,6 +84,7 @@ void EventLoop::acceptConnectionWithPoll(int serverFd)
 void EventLoop::closeClientFd(int clientFd)
 {
 	close(clientFd);
+
 	for (size_t i = 0; i < _fdsPoll.size(); i++)
 	{
 		if (_fdsPoll[i].fd == clientFd)
@@ -92,6 +93,8 @@ void EventLoop::closeClientFd(int clientFd)
 			break;
 		}
 	}
+
+	_clientsRequest.erase(clientFd);
 }
 
 void EventLoop::readClientWithPoll(int clientFd)
