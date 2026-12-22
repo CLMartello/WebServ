@@ -88,18 +88,7 @@ void EventLoop::readClientWithPoll(int clientFd)
 	// case Errors
     if (bytes == 0)
     {
-        std::cout << YELLOW << "[EventLoop] Client disconnected: " << clientFd << "\n" << RESET;
-        close(clientFd);
-
-        // Eliminar este FD de _fdsPoll
-        for (size_t i = 0; i < _fdsPoll.size(); i++)
-        {
-            if (_fdsPoll[i].fd == clientFd)
-            {
-                _fdsPoll.erase(_fdsPoll.begin() + i);
-                break;
-            }
-        }
+		removeClient(clientFd);
     }
     else if (bytes == -1 && errno != EAGAIN && errno != EWOULDBLOCK	&& errno != EINTR)
     {

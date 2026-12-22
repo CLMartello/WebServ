@@ -70,3 +70,26 @@ ssize_t	EventLoop::accionForRead(int clientFd)
 	}
 	return (bytes);
 }
+
+void EventLoop::removeClient(int clientFd)
+{
+    close(clientFd);
+
+    for (std::size_t i = 0; i < _fdsPoll.size(); ++i)
+    {
+        if (_fdsPoll[i].fd == clientFd)
+        {
+            _fdsPoll.erase(_fdsPoll.begin() + i);
+            break;
+        }
+    }
+
+    for (std::size_t i = 0; i < _clientsRequest.size(); ++i)
+    {
+        if (_clientsRequest[i].getId() == clientFd)
+        {
+            _clientsRequest.erase(_clientsRequest.begin() + i);
+            break;
+        }
+    }
+}
