@@ -27,7 +27,7 @@ private:
     std::string         _body;
     std::string         _finalResponse;
 
-
+    void getErrorMessage(int errorNumber);
     void setContentLengthAndConnection(const HttpRequest& request);
     void createFinalResponse();
     void printHttpResponse() const;

@@ -1,4 +1,6 @@
 #include "HttpResponse.hpp"
+#include "../Server_Configuration/includes/ServerConfig.hpp"
+#include "../FileSystem/FileSystem.hpp"
 
 HttpResponse::HttpResponse()
     :   _httpVersion("HTTP/1.1"),
@@ -46,11 +48,8 @@ void HttpResponse::setContentLengthAndConnection(const HttpRequest& request)
     createFinalResponse();
 }
 
-void HttpResponse::setHttpErrorResponse(int errorNumber, const HttpRequest& request, const ServerConfig& serverConfig)
+void HttpResponse::getErrorMessage(int errorNumber)
 {
-    (void)serverConfig;
-    //need to findErrorPage();
-
     if (errorNumber == 400)
         _statusLineMessage = "Bad Request";
     else if (errorNumber == 403)
@@ -69,11 +68,38 @@ void HttpResponse::setHttpErrorResponse(int errorNumber, const HttpRequest& requ
         _statusLineMessage = "Not Implemented";
     else if (errorNumber == 505)
         _statusLineMessage = "HTTP Version Not Supported";
+}
 
+
+void HttpResponse::setHttpErrorResponse(int errorNumber, const HttpRequest& request, const ServerConfig& serverConfig)
+{
     _errorStatusCode = errorNumber;
-    setBody(intToString(_errorStatusCode) + " " + _statusLineMessage);
+    getErrorMessage(errorNumber);
 
-    setHeader("Content-Type", "text/plain; charset=utf-8");
+    const std::map<int, std::string>& pages = serverConfig.getErrorPages();
+    std::map<int, std::string>::const_iterator page = pages.find(errorNumber);
+    bool loaded = false;
+
+    if (page != pages.end() && !page->second.empty())
+    {
+        std::string path = serverConfig.getRoot();
+
+        if (!path.empty() && path[path.size() - 1] != '/' &&
+            page->second[0] != '/')
+            path += '/';
+
+        path += page->second;
+        loaded = readFileBinary(path, _body);
+    }
+
+    if (loaded)
+        setHeader("Content-Type", "text/html");
+    else
+    {
+        _body = intToString(errorNumber) + " " + _statusLineMessage;
+        setHeader("Content-Type", "text/plain; charset=utf-8");
+    }
+
     setContentLengthAndConnection(request);
 }
 
