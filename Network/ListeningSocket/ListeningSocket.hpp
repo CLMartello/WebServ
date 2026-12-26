@@ -3,6 +3,7 @@
 #define LISTENINGSOCKET_HPP
 
 #include "Server_Configuration/includes/ServerConfig.hpp"
+#include "Network/ListeningSocket/SocketAddress.hpp"
 #include <netinet/in.h>
 #include <netinet/in.h>
 #include <cstring>
