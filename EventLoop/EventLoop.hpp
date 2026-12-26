@@ -1,4 +1,3 @@
-
 #ifndef EVENTLOOP_HPP
 #define EVENTLOOP_HPP
 
@@ -7,6 +6,8 @@
 #include "EventLoop/ClientRequest.hpp"
 #include "HTTP/Parser.hpp"
 #include <map>
+#include <set>
+#include <ctime>
 #include <unistd.h>
 #include <poll.h>
 #include <vector>
@@ -17,6 +18,9 @@
 #define BLUE  "\033[1;34m"
 #define RESET  "\033[0m"
 
+static const int	CLIENT_TIMEOUT = 30;		// seconds of inactivity before 408
+static const int	POLL_TIMEOUT_MS = 1000;		// poll wake-up to check timeouts
+static const int	POLL_TIMEOUT_CGI_MS = 50;	// faster wake-up while a CGI runs
 
 class EventLoop
 {
@@ -25,30 +29,51 @@ class EventLoop
 		std::map<int, ClientRequest> 	_clientsRequest;
 		std::vector<pollfd> 			_fdsPoll;
 		NetworkManage					_network;
-		std::map<int, int>				_cgiFdToClient;
-		
+		std::map<int, int>				_cgiFdToClient;	// CGI pipe fd -> client fd
+		std::set<int>					_cgiClients;	// clients with a running CGI
+		std::set<int>					_staleFds;		// fds removed during this poll round
+		std::map<int, time_t>			_lastActivity;	// client fd -> last I/O time
+
 	public:
 		EventLoop();
 		EventLoop(std::vector<ServerConfig> config, NetworkManage network);
 		EventLoop& operator=(const EventLoop& other);
 		~EventLoop();
 
-		//helpers
-		void	acceptConnectionWithPoll(int serverFd);
-		void 	readClientWithPoll(int clientFd);
+		ClientRequest&	getClient(int id);
 
+		// EventLoopPoll.cpp
 		void			acceptPoll();
 		void			createPoll();
-		void			closeClientFd(int clientFd);
-		ssize_t			accionForRead(int clientFd);
-		bool			sendWithPoll(int clientFd, const std::string* response = NULL);
-		ClientRequest&	getClient(int id);
-		pollfd&			getFdPoll(int clientFd);
+		void			processEvents();
+		void			dispatchEvent(int fd, short revents);
+		void			acceptConnectionWithPoll(int serverFd);
 
+		// EventLoopIO.cpp
+		void			handleClientEvent(int clientFd, short revents);
+		void 			readClientWithPoll(int clientFd);
+		ssize_t			accionForRead(int clientFd);
+		void			queueResponse(int clientFd, const std::string& response, bool closeAfter);
+		bool			sendWithPoll(int clientFd);
+
+		// EventLoopFds.cpp
+		void			addPollFd(int fd, short events);
+		void			removePollFd(int fd);
+		void			setClientEvents(int clientFd, short events);
+		void			closeClientFd(int clientFd);
+
+		// EventLoopCgi.cpp
 		void			registerCgiFds(int clientFd);
-		void			handleCgiEvent(int cgiFd, short events);
+		void			handleCgiEvent(int cgiFd, short revents);
 		void			updateCgi(int clientFd);
-		void			removeCgiFds(int clientFd);
+		void			removeCgiFds(int clientFd, bool onlyClosed);
+		void			finishCgi(int clientFd);
+
+		// EventLoopTimeout.cpp
+		void			checkTimeouts();
+		void			checkCgiTimeouts(time_t now);
+		void			checkClientTimeouts(time_t now);
+		void			sendTimeoutResponse(int clientFd);
 };
 
 #endif
