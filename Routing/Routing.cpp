@@ -101,13 +101,6 @@ void Routing::handleRedirect(HttpResponse& redirectResponse, const HttpRequest& 
     redirectResponse.setHttpRedirectResponse(request, config);
 }
 
-void Routing::handleCGI( ClientRequest& client, const LocationConfig& config, const ServerConfig& serverConfig)
-{
-    (void)config;
-    routeErrorHandler(client.getHttpResponse(), 501, client.getHttpRequest(),
-                      std::vector<std::string>(), serverConfig);
-}
-
 bool Routing::defineCGI(std::map<std::string, std::string> cgiConfig)
 {
     size_t posExtension = _requestPath.rfind(".");
