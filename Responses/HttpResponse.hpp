@@ -17,6 +17,7 @@
 
 class Routing;
 class ServerConfig;
+struct FileResult;
 
 class HttpResponse {
 private:
@@ -42,6 +43,7 @@ public:
     void setHttpUploadResponse(std::string location, const HttpRequest& request);
     void setHttpDeleteResponse(const HttpRequest& request);
     void setHttpStaticResponse(int statusCode, std::string contentType, std::string body, const HttpRequest& request);
+    void setHttpCgiResponse(const FileResult& result, const HttpRequest& request);
 
     void setHeader(std::string name, std::string value);
     void setBody(std::string body);

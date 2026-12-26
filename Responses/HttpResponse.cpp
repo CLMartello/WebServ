@@ -58,6 +58,8 @@ void HttpResponse::getErrorMessage(int errorNumber)
         _statusLineMessage = "Not Found";
     else if (errorNumber == 405)
         _statusLineMessage = "Method Not Allowed";
+    else if (errorNumber == 408)
+        _statusLineMessage = "Request Timeout";
     else if (errorNumber == 409)
         _statusLineMessage = "Conflict";
     else if (errorNumber == 413)
@@ -66,6 +68,10 @@ void HttpResponse::getErrorMessage(int errorNumber)
         _statusLineMessage = "Internal Server Error";
     else if (errorNumber == 501)
         _statusLineMessage = "Not Implemented";
+    else if (errorNumber == 502)
+        _statusLineMessage = "Bad Gateway";
+    else if (errorNumber == 504)
+        _statusLineMessage = "Gateway Timeout";
     else if (errorNumber == 505)
         _statusLineMessage = "HTTP Version Not Supported";
 }
@@ -148,8 +154,6 @@ void HttpResponse::setHttpStaticResponse(int statusCode, std::string contentType
     setBody(body);
     setContentLengthAndConnection(request);
 }
-
-//setHttpCgiResponse()
 
 void HttpResponse::createFinalResponse()
 {
