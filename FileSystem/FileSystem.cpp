@@ -101,7 +101,7 @@ FileResult deleteFile(const std::string& path)
 		res.status = 403;
 		return res;
 	}
-	if (unlink(path.c_str()) == 0)
+	if (std::remove(path.c_str()) == 0)
 		res.status = 204;
 	else if (errno == ENOENT)
 		res.status = 404;
@@ -163,7 +163,7 @@ FileResult uploadFile(const LocationConfig& loc, const std::string& name, const 
 	out.close();
 	if (out.fail())
 	{
-		unlink(full.c_str());
+		std::remove(full.c_str());
 		res.status = 500;
 		return res;
 	}
