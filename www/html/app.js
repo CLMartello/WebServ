@@ -266,6 +266,34 @@
 		return legs.concat([L("route", "routing", "location"), L("fs", "fs", m === "DELETE" ? "apaga" : (m === "POST" ? "guarda" : "lê"), { fail: c.charAt(0) !== "2" }), L("fsr", "resp", c)], BACK);
 	}
 
+	var NAMES = { client: "cliente", poll: "poll()", timer: "timeout", parser: "Parser", routing: "Routing", fs: "FileSystem", cgi: "CGI", resp: "Resposta" };
+	var NODE_COLOR = { client: "--ink", poll: "--cyan", timer: "--cyan", parser: "--amber", routing: "--pink", fs: "--green", cgi: "--orange", resp: "--blue" };
+	var tImg = $("t-img");
+	var tTimer = null;
+
+	/* path of the request through the server, drawn inside the tester */
+	function drawTrace(legs) {
+		var box = $("t-trace");
+		var seen = ["client"];
+		var failed = {};
+		box.innerHTML = "";
+		legs.forEach(function (leg) {
+			if (leg.fail)
+				failed[leg.at] = true;
+			if (seen.indexOf(leg.at) < 0 && leg.at !== "client")
+				seen.push(leg.at);
+		});
+		seen.forEach(function (n, i) {
+			var s = document.createElement("span");
+			s.textContent = NAMES[n];
+			s.style.setProperty("--c", cssVar(failed[n] ? "--red" : NODE_COLOR[n]));
+			s.style.animationDelay = (i * 0.12) + "s";
+			if (failed[n])
+				s.className = "fail";
+			box.appendChild(s);
+		});
+	}
+
 	function showResult(code, text, ms, head, body) {
 		var em = $("t-code");
 		em.className = codeClass(code);
@@ -276,29 +304,73 @@
 		$("t-out").textContent = body;
 	}
 
+	function waiting(on, t0) {
+		clearInterval(tTimer);
+		if (on)
+			tTimer = setInterval(function () {
+				$("t-time").textContent = ((performance.now() - t0) / 1000).toFixed(1) + " s";
+			}, 100);
+	}
+
+	/* text bodies are shown as text, images as a preview, anything else as a size */
+	function showBody(res, done) {
+		var type = res.headers.get("content-type") || "";
+		tImg.hidden = true;
+		if (/^image\//.test(type))
+			return res.blob().then(function (blob) {
+				tImg.src = URL.createObjectURL(blob);
+				tImg.hidden = false;
+				done("");
+			});
+		if (type && !/^text\/|javascript|json|xml/.test(type))
+			return res.arrayBuffer().then(function (buf) { done("[binário · " + buf.byteLength + " bytes]"); });
+		return res.text().then(function (txt) { done(txt.length > 3000 ? txt.slice(0, 3000) + "\n…" : txt); });
+	}
+
+	/* the browser hides the Location of a manual redirect: follow it once to show where it goes */
+	function redirectTarget(path, done) {
+		fetch(path, { cache: "no-store" }).then(function (res) {
+			done("→ " + new URL(res.url).pathname + " (" + res.status + ")");
+		}).catch(function () { done("redirect"); });
+	}
+
+	function finishTest(m, path, code, text, t0, head, body) {
+		waiting(false);
+		var legs = realLegs(m, path, code);
+		showResult(code, text, Math.round(performance.now() - t0) + " ms", head, body);
+		drawTrace(legs);
+		if (running)
+			launch({ m: m, label: path, code: code, legs: legs }, true);
+		tSend.disabled = false;
+	}
+
 	function sendTest() {
 		var path = tPath.value.trim() || "/";
 		var m = tMethod;
 		var opts = { method: m, redirect: "manual", cache: "no-store" };
+		var t0 = performance.now();
+		if (path.charAt(0) !== "/" && !/^https?:/.test(path))
+			path = "/" + path;
 		if (m === "POST" || m === "PUT")
 			opts.body = tBody.value;
-		var t0 = performance.now();
 		tSend.disabled = true;
+		tImg.hidden = true;
+		$("t-trace").innerHTML = "";
 		showResult("…", m + " " + path, "", "", "");
+		waiting(true, t0);
 		fetch(path, opts).then(function (res) {
-			var code = res.type === "opaqueredirect" ? "3xx" : res.status;
 			var head = [];
 			res.headers.forEach(function (v, k) { head.push(k + ": " + v); });
-			return res.text().then(function (txt) {
-				var ms = Math.round(performance.now() - t0) + " ms";
-				showResult(code, res.type === "opaqueredirect" ? "redirect" : res.statusText, ms, head.join("\n"),
-					txt.length > 3000 ? txt.slice(0, 3000) + "\n…" : txt);
-				if (running)
-					launch({ m: m, label: path, code: code, legs: realLegs(m, path, code) }, true);
+			if (res.type === "opaqueredirect")
+				return redirectTarget(path, function (where) { finishTest(m, path, "3xx", where, t0, "", ""); });
+			return showBody(res, function (body) {
+				finishTest(m, path, res.status, res.statusText, t0, head.join("\n"), body);
 			});
 		}).catch(function () {
-			showResult("✕", "sem resposta", "", "", "");
-		}).then(function () { tSend.disabled = false; });
+			waiting(false);
+			showResult("✕", "sem resposta do servidor", "", "", "");
+			tSend.disabled = false;
+		});
 	}
 
 	Array.prototype.forEach.call(document.querySelectorAll("#t-methods button"), function (b) {

@@ -98,14 +98,18 @@
 				<button type="button" data-m="GET" data-p="/nao-existe">404</button>
 				<button type="button" data-m="GET" data-p="/old-page">301</button>
 				<button type="button" data-m="GET" data-p="/cgi-bin/hang.py">504</button>
+				<button type="button" data-m="GET" data-p="/images/download.jpeg">imagem</button>
+				<button type="button" data-m="PUT" data-p="/" data-b="hello">PUT</button>
 			</div>
 			<textarea id="t-body" rows="3" spellcheck="false" placeholder="body" aria-label="Body"></textarea>
 		</div>
 
 		<div class="t-res" id="t-res">
 			<div class="t-status"><em id="t-code">—</em><span id="t-text"></span><small id="t-time"></small></div>
+			<div class="trace" id="t-trace"></div>
 			<pre id="t-head"></pre>
 			<pre id="t-out"></pre>
+			<img id="t-img" alt="" hidden>
 		</div>
 	</div>
 </section>
