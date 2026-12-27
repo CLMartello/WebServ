@@ -1,433 +1,462 @@
 (function () {
 	"use strict";
 
-	/* ---------------------------------------------------------------
-	 * Edges of the request map: [from, to, route?, depth?]
-	 * route "over"/"under" = arc above/below the other nodes
-	 * --------------------------------------------------------------- */
-	var EDGES = [
-		["client", "poll"], ["poll", "recv"], ["poll", "timer"], ["recv", "parser"],
-		["parser", "routing"], ["parser", "error"],
-		["routing", "cgi"], ["routing", "fs"], ["routing", "redirect"], ["routing", "error"],
-		["cgi", "poll", "over"], ["poll", "cgi"], ["fs", "error"], ["timer", "error"],
-		["cgi", "response"], ["fs", "response"], ["redirect", "response"], ["error", "response"],
-		["response", "send"], ["send", "client", "under", 56]
-	];
-
-	var HOST = "Host: 127.0.0.1:8080";
-
-	function s(n, t, x, r) { return { n: n, t: t, x: x, r: r || "" }; }
-
-	var IN = [
-		s("client", "Envia o pedido", "Liga-se à porta 8080 e envia os bytes."),
-		s("poll", "Há dados", "poll() marca POLLIN no fd do cliente.", "EventLoopPoll.cpp"),
-		s("recv", "Lê", "recv() lê até 4096 bytes.", "accionForRead()")
-	];
-	var OUT = [
-		s("send", "Envia", "Com POLLOUT, por partes, até ao último byte.", "sendWithPoll()"),
-		s("client", "Recebe", "keep-alive: a ligação continua aberta para outro pedido.")
-	];
-	var PARSED = s("parser", "Pedido completo", "Linha + headers, sem body → FINISHED.", "Parser::parse()");
-
-	var SCENARIOS = [
-		{
-			m: "GET", p: "/", code: 200,
-			req: "GET / HTTP/1.1\n" + HOST + "\n",
-			res: "HTTP/1.1 200 OK\nContent-Type: text/html\nContent-Length: N\n\n<!DOCTYPE html>\n<html lang=\"pt\">…",
-			steps: IN.concat([
-				PARSED,
-				s("routing", "location /", "GET permitido · não é CGI → FileSystem.", "Routing::route()"),
-				s("fs", "Pasta → index", "www/ é uma pasta → serve html/index.html (esta página).", "serveDirectory()"),
-				s("response", "200 OK", "Status + Content-Type + Content-Length + body.", "setHttpStaticResponse()")
-			], OUT)
-		},
-		{
-			m: "GET", p: "/cgi-bin/hello.py", code: 200,
-			req: "GET /cgi-bin/hello.py HTTP/1.1\n" + HOST + "\n",
-			res: "HTTP/1.1 200 OK\nContent-Type: text/html\nContent-Length: 40\n\n<h1>This is a header</h1>\n<p>Hello!</p>",
-			steps: IN.concat([
-				PARSED,
-				s("routing", "location /cgi-bin", ".py está em cgi_ext → CGI.", "Routing::route()"),
-				s("cgi", "Lança o script", "pipe() ×2 + fork() + execve(python3 hello.py).", "Routing::handleCGI()"),
-				s("poll", "Pipes no poll()", "O cliente deixa de ser lido. Agora vigiam-se os pipes.", "registerCgiFds()"),
-				s("cgi", "Lê a saída", "stdout até EOF · waitpid() · separa headers e body.", "Cgi::onReadable()"),
-				s("response", "200 OK", "Headers do script + Content-Length do servidor.", "setHttpCgiResponse()")
-			], OUT)
-		},
-		{
-			m: "POST", p: "/uploads/ola.txt", code: 201,
-			req: "POST /uploads/ola.txt HTTP/1.1\n" + HOST + "\nContent-Length: 5\n\nhello",
-			res: "HTTP/1.1 201 Created\nLocation: /uploads/ola.txt\nContent-Type: text/plain\nContent-Length: 13\n\nFile uploaded",
-			steps: IN.concat([
-				s("parser", "Headers + body", "Content-Length: 5 → lê exatamente 5 bytes.", "Parser::parseFixedBody()"),
-				s("routing", "location /uploads", "POST permitido → FileSystem.", "Routing::route()"),
-				s("fs", "Guarda", "Escreve www/uploads/ola.txt.", "uploadFile()"),
-				s("response", "201 Created", "Com o Location do ficheiro novo.", "setHttpUploadResponse()")
-			], OUT)
-		},
-		{
-			m: "DELETE", p: "/uploads/ola.txt", code: 204,
-			req: "DELETE /uploads/ola.txt HTTP/1.1\n" + HOST + "\n",
-			res: "HTTP/1.1 204 No Content\n\n",
-			steps: IN.concat([
-				PARSED,
-				s("routing", "location /uploads", "DELETE permitido → FileSystem.", "Routing::route()"),
-				s("fs", "Apaga", "std::remove(\"www/uploads/ola.txt\").", "deleteFile()"),
-				s("response", "204 No Content", "Sem body.", "setHttpDeleteResponse()")
-			], OUT)
-		},
-		{
-			m: "GET", p: "/nao-existe", code: 404,
-			req: "GET /nao-existe HTTP/1.1\n" + HOST + "\n",
-			res: "HTTP/1.1 404 Not Found\nContent-Type: text/html\nContent-Length: N\n\n<h1>ERROU, MISERAVEL!!</h1>",
-			steps: IN.concat([
-				PARSED,
-				s("routing", "location /", "GET permitido → FileSystem.", "Routing::route()"),
-				s("fs", "Não existe", "www/nao-existe não está no disco.", "handleFileRequest()"),
-				s("error", "404", "Carrega a error_page da config.", "setHttpErrorResponse()"),
-				s("response", "404 Not Found", "Body = a página de erro.", "HttpResponse")
-			], OUT)
-		},
-		{
-			m: "DELETE", p: "/", code: 405,
-			req: "DELETE / HTTP/1.1\n" + HOST + "\n",
-			res: "HTTP/1.1 405 Method Not Allowed\nAllow: GET\nContent-Type: text/plain; charset=utf-8\nContent-Length: 22\n\n405 Method Not Allowed",
-			steps: IN.concat([
-				PARSED,
-				s("routing", "Método não permitido", "location / só aceita GET.", "Routing::route()"),
-				s("error", "405", "Acrescenta Allow: GET. Sem error_page → texto simples.", "routeErrorHandler()"),
-				s("response", "405", "Status + Allow + body curto.", "HttpResponse")
-			], OUT)
-		},
-		{
-			m: "GET", p: "/old-page", code: 301,
-			req: "GET /old-page HTTP/1.1\n" + HOST + "\n",
-			res: "HTTP/1.1 301 Moved Permanently\nLocation: /new-page\nContent-Length: 0\n\n",
-			steps: IN.concat([
-				PARSED,
-				s("routing", "Tem return", "location /old-page → return 301.", "Routing::route()"),
-				s("redirect", "Redirige", "Location: /new-page, sem body.", "setHttpRedirectResponse()"),
-				s("response", "301", "O browser vai pedir /new-page.", "HttpResponse")
-			], OUT)
-		},
-		{
-			m: "POST", p: "20 MB", code: 413,
-			req: "POST /uploads/big.bin HTTP/1.1\n" + HOST + "\nContent-Length: 20971520\n\n…",
-			res: "HTTP/1.1 413 Content Too Large\nContent-Type: text/plain; charset=utf-8\nContent-Length: 21\n\n413 Content Too Large",
-			steps: IN.concat([
-				s("parser", "Demasiado grande", "20 MB > client_max_body_size 10M. Nem lê o body.", "Parser::parseHeaders()"),
-				s("error", "413", "Responde-se sem passar pelo Routing.", "setHttpErrorResponse()"),
-				s("response", "413", "Body curto em texto simples.", "HttpResponse")
-			], OUT)
-		},
-		{
-			m: "GET", p: "/cgi-bin/hang.py", code: 504,
-			req: "GET /cgi-bin/hang.py HTTP/1.1\n" + HOST + "\n",
-			res: "HTTP/1.1 504 Gateway Timeout\nContent-Type: text/plain; charset=utf-8\nContent-Length: 19\n\n504 Gateway Timeout",
-			steps: IN.concat([
-				PARSED,
-				s("routing", "location /cgi-bin", ".py está em cgi_ext → CGI.", "Routing::route()"),
-				s("cgi", "Lança o script", "python3 hang.py… nunca termina.", "Routing::handleCGI()"),
-				s("poll", "À espera", "Os pipes não trazem nada. Os outros clientes continuam a ser atendidos.", "registerCgiFds()"),
-				s("timer", "5 s", "CGI_TIMEOUT → kill(SIGKILL) + waitpid().", "checkCgiTimeouts()"),
-				s("error", "504", "Gateway Timeout.", "finishCgi()"),
-				s("response", "504", "Body curto em texto simples.", "HttpResponse")
-			], OUT)
-		},
-		{
-			m: "TCP", p: "cliente mudo", code: 408,
-			req: "(liga-se e não envia nada)",
-			res: "HTTP/1.1 408 Request Timeout\nConnection: close\nContent-Type: text/plain; charset=utf-8\nContent-Length: 19\n\n408 Request Timeout",
-			steps: [
-				s("client", "Liga-se… e fica calado", "Abre a ligação mas não envia nada."),
-				s("poll", "accept()", "Novo fd em POLLIN. Não chega mais nada.", "acceptConnectionWithPoll()"),
-				s("timer", "30 s", "CLIENT_TIMEOUT sem atividade.", "checkClientTimeouts()"),
-				s("error", "408", "Request Timeout.", "sendTimeoutResponse()"),
-				s("response", "408", "Com Connection: close.", "HttpResponse"),
-				s("send", "Envia", "Com POLLOUT.", "sendWithPoll()"),
-				s("client", "Fechada", "Depois de enviar, close(fd) e o cliente é apagado.", "closeClientFd()")
-			]
-		}
-	];
-
-	/* --------------------------------------------------------------- */
-
-	var map = document.getElementById("map");
-	var svg = document.getElementById("edges");
-	var packet = document.getElementById("packet");
-	var caption = document.getElementById("caption");
-	var dots = document.getElementById("dots");
-	var rawReq = document.getElementById("raw-req");
-	var rawRes = document.getElementById("raw-res");
-	var resBox = document.getElementById("res-box");
-	var resCode = document.getElementById("res-code");
-	var btnPlay = document.getElementById("btn-play");
-	var nodes = {};
-	var paths = {};
-	var state = { scn: null, idx: -1, timer: null };
-	var STEP_MS = 1500;
-	var SVGNS = "http://www.w3.org/2000/svg";
-
-	Array.prototype.forEach.call(map.querySelectorAll(".node"), function (el) {
-		nodes[el.getAttribute("data-node")] = el;
-	});
-
-	function esc(str) {
-		return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+	var NS = "http://www.w3.org/2000/svg";
+	var CSSV = getComputedStyle(document.documentElement);
+	function cssVar(name) { return CSSV.getPropertyValue(name).trim(); }
+	function $(id) { return document.getElementById(id); }
+	function svgEl(tag, attrs, parent) {
+		var el = document.createElementNS(NS, tag);
+		Object.keys(attrs || {}).forEach(function (k) { el.setAttribute(k, attrs[k]); });
+		if (parent)
+			parent.appendChild(el);
+		return el;
 	}
-
-	function colorOf(el) {
-		return getComputedStyle(el).getPropertyValue("--c").trim();
-	}
-
-	function renderHttp(raw) {
-		var cut = raw.indexOf("\n\n");
-		var head = cut < 0 ? raw : raw.slice(0, cut);
-		var body = cut < 0 ? "" : raw.slice(cut + 2);
-		var lines = head.split("\n");
-		var html = "<span class=\"l1\">" + esc(lines[0]) + "</span>";
-		if (lines.length > 1)
-			html += "\n<span class=\"hd\">" + esc(lines.slice(1).join("\n")) + "</span>";
-		if (cut >= 0)
-			html += "\n\n<span class=\"bd\">" + esc(body) + "</span>";
-		return html;
-	}
-
-	/* ------------------------- edges ------------------------- */
-
-	function box(el) {
-		var x = el.offsetLeft + el.offsetParent.offsetLeft;
-		var y = el.offsetTop + el.offsetParent.offsetTop;
-		var w = el.offsetWidth, h = el.offsetHeight;
-		return { l: x, t: y, r: x + w, b: y + h, cx: x + w / 2, cy: y + h / 2 };
-	}
-
-	function edgePath(a, b, route, depth) {
-		var y, dx;
-		if (route === "over") {
-			y = Math.min(a.t, b.t) - 46;
-			return "M" + a.cx + "," + a.t + " C" + a.cx + "," + y + " " + b.cx + "," + y + " " + b.cx + "," + (b.t - 3);
-		}
-		if (route === "under") {
-			y = Math.max(a.b, b.b) + depth;
-			return "M" + a.cx + "," + a.b + " C" + a.cx + "," + y + " " + b.cx + "," + y + " " + b.cx + "," + (b.b + 3);
-		}
-		if (Math.abs(a.cx - b.cx) < 4) {
-			if (b.t - a.b < 40)
-				return "M" + a.cx + "," + a.b + " L" + b.cx + "," + (b.t - 3);
-			return "M" + a.l + "," + a.cy + " C" + (a.l - 40) + "," + a.cy + " " + (b.l - 40) + "," + b.cy + " " + (b.l - 3) + "," + b.cy;
-		}
-		dx = (b.l - a.r) / 2;
-		return "M" + a.r + "," + a.cy + " C" + (a.r + dx) + "," + a.cy + " " + (b.l - dx) + "," + b.cy + " " + (b.l - 3) + "," + b.cy;
-	}
-
-	function marker(id, color) {
-		var m = document.createElementNS(SVGNS, "marker");
-		var p = document.createElementNS(SVGNS, "path");
-		m.setAttribute("id", id);
-		m.setAttribute("viewBox", "0 0 10 10");
-		m.setAttribute("refX", "8");
-		m.setAttribute("refY", "5");
-		m.setAttribute("markerWidth", "6");
-		m.setAttribute("markerHeight", "6");
-		m.setAttribute("orient", "auto");
-		p.setAttribute("d", "M0,0 L10,5 L0,10 z");
-		p.setAttribute("fill", color);
-		m.appendChild(p);
-		return m;
-	}
-
-	function drawEdges() {
-		var defs = document.createElementNS(SVGNS, "defs");
-		svg.innerHTML = "";
-		defs.appendChild(marker("m-off", "#263160"));
-		defs.appendChild(marker("m-on", "#e8ebf5"));
-		svg.appendChild(defs);
-		paths = {};
-		EDGES.forEach(function (e) {
-			var p = document.createElementNS(SVGNS, "path");
-			p.setAttribute("d", edgePath(box(nodes[e[0]]), box(nodes[e[1]]), e[2], e[3] || 0));
-			p.setAttribute("marker-end", "url(#m-off)");
-			svg.appendChild(p);
-			paths[e[0] + ">" + e[1]] = p;
-		});
-		if (state.scn && state.idx >= 0)
-			go(state.idx);
-	}
-
-	/* ------------------------- player ------------------------- */
-
-	function stop() {
-		if (state.timer)
-			clearInterval(state.timer);
-		state.timer = null;
-		btnPlay.textContent = "▶ Reproduzir";
-	}
-
-	function setEdge(key, on) {
-		var p = paths[key];
-		if (!p)
-			return;
-		p.classList.toggle("on", on);
-		p.setAttribute("marker-end", on ? "url(#m-on)" : "url(#m-off)");
-	}
-
-	function movePacket(el) {
-		var b = box(el);
-		packet.style.opacity = "1";
-		packet.style.setProperty("--pk", colorOf(el));
-		packet.style.transform = "translate(" + (b.cx - 9) + "px," + (b.t - 9) + "px)";
-	}
-
-	function showResponse(visible) {
-		var scn = state.scn;
-		resBox.classList.toggle("hidden", !visible);
-		rawRes.innerHTML = visible ? renderHttp(scn.res) : "…";
-		resCode.innerHTML = visible ? "<em class=\"" + codeClass(scn.code) + "\">" + scn.code + "</em>" : "";
-	}
-
 	function codeClass(code) {
-		return "s" + String(code).charAt(0);
+		var c = String(code).charAt(0);
+		return "s" + (c >= "2" && c <= "5" ? c : "5");
+	}
+	function restartClass(el, cls) {
+		el.classList.remove(cls);
+		void el.getBoundingClientRect();
+		el.classList.add(cls);
 	}
 
-	function updateCaption(step, k, total) {
-		var color = colorOf(nodes[step.n]);
-		caption.style.setProperty("--cc", color);
-		caption.innerHTML =
-			"<span class=\"cn\">" + (k + 1) + "/" + total + "</span>" +
-			"<span class=\"ct\">" + esc(step.t) + "</span>" +
-			"<span class=\"cx\">" + esc(step.x) + "</span>" +
-			(step.r ? "<span class=\"ref\">" + esc(step.r) + "</span>" : "");
-	}
-
-	function go(k) {
-		var steps = state.scn.steps;
-		state.idx = k;
-		map.classList.remove("idle");
-		Object.keys(nodes).forEach(function (n) { nodes[n].classList.remove("on", "now"); });
-		Object.keys(paths).forEach(function (key) { setEdge(key, false); });
-		for (var i = 0; i <= k; i++) {
-			nodes[steps[i].n].classList.add("on");
-			if (i > 0)
-				setEdge(steps[i - 1].n + ">" + steps[i].n, true);
+	/* moves <el> along <path> in <dur> ms (eased); calls done() at the end */
+	function travel(el, path, dur, rev, done) {
+		var len = path.getTotalLength();
+		var t0 = null;
+		function frame(ts) {
+			if (el._dead)
+				return;
+			if (t0 === null)
+				t0 = ts;
+			var k = Math.min(1, (ts - t0) / dur);
+			var e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+			var p = path.getPointAtLength(len * (rev ? 1 - e : e));
+			el.setAttribute("transform", "translate(" + p.x + "," + p.y + ")");
+			if (k < 1)
+				requestAnimationFrame(frame);
+			else if (done)
+				done();
 		}
-		nodes[steps[k].n].classList.add("now");
-		movePacket(nodes[steps[k].n]);
-		updateCaption(steps[k], k, steps.length);
-		Array.prototype.forEach.call(dots.children, function (d, i) {
-			d.className = i < k ? "on" : (i === k ? "now" : "");
+		requestAnimationFrame(frame);
+	}
+
+	/* =====================================================================
+	 * 1. MAIN STAGE
+	 * ===================================================================== */
+	var stage = $("stage");
+	var pkLayer = $("packets");
+	var badgeLayer = $("badges");
+	var caption = $("caption");
+	var overlay = $("stage-ov");
+	var SPEED = 420;
+	var COLORS = { GET: cssVar("--cyan"), POST: cssVar("--amber"), PUT: cssVar("--violet"), DELETE: cssVar("--red"), TCP: cssVar("--muted") };
+	var packets = [];
+	var running = false;
+	var focus = false;
+	var timers = [];
+	var liveCount = {};
+
+	function later(fn, ms) { timers.push(setTimeout(fn, ms)); }
+	function node(id) { return $("n-" + id); }
+	function say(text, color) {
+		caption.style.setProperty("--cc", color || cssVar("--ink"));
+		caption.innerHTML = text || "&nbsp;";
+	}
+
+	function hit(id, fail) {
+		var n = node(id);
+		if (!n)
+			return;
+		restartClass(n, "hit");
+		if (fail)
+			n.classList.add("fail");
+		setTimeout(function () { n.classList.remove("hit", "fail"); }, fail ? 1400 : 600);
+	}
+
+	function setLive(wire, on, color) {
+		var k = wire.id;
+		liveCount[k] = (liveCount[k] || 0) + (on ? 1 : -1);
+		wire.style.setProperty("--live", color);
+		wire.classList.toggle("live", liveCount[k] > 0);
+	}
+
+	function badge(code) {
+		var pos = svgEl("g", { transform: "translate(90,118)" }, badgeLayer);
+		var g = svgEl("g", { "class": "badge " + codeClass(code) }, pos);
+		svgEl("rect", { x: -34, y: -18, width: 68, height: 36, rx: 12 }, g);
+		svgEl("text", { y: 6 }, g).textContent = code;
+		setTimeout(function () { pos.remove(); }, 2300);
+	}
+
+	function L(w, at, text, opt) {
+		opt = opt || {};
+		return { w: w, at: at, say: text, rev: !!opt.rev, wait: opt.wait || 0, fail: !!opt.fail, also: opt.also };
+	}
+	var IN = [L("in", "poll", "poll() → recv()"), L("parse", "parser", "Parser ✓")];
+	var BACK = [L("out", "poll", "POLLOUT → send()"), L("in", "client", "", { rev: true })];
+
+	var SCN = [
+		{ m: "GET", label: "/", code: 200, legs: IN.concat([L("route", "routing", "location /"), L("fs", "fs", "index.html"), L("fsr", "resp", "200 OK")], BACK) },
+		{ m: "GET", label: "hello.py", code: 200, legs: IN.concat([L("route", "routing", ".py → CGI"), L("cgi", "cgi", "fork + execve", { wait: 700 }), L("cgir", "resp", "stdout → 200")], BACK) },
+		{ m: "POST", label: "upload", code: 201, legs: IN.concat([L("route", "routing", "location /uploads"), L("fs", "fs", "guarda ficheiro"), L("fsr", "resp", "201 Created")], BACK) },
+		{ m: "DELETE", label: "upload", code: 204, legs: IN.concat([L("route", "routing", "location /uploads"), L("fs", "fs", "apaga ficheiro"), L("fsr", "resp", "204")], BACK) },
+		{ m: "GET", label: "/nada", code: 404, legs: IN.concat([L("route", "routing", "location /"), L("fs", "fs", "não existe", { fail: true }), L("fsr", "resp", "404 + error_page")], BACK) },
+		{ m: "GET", label: "/old-page", code: 301, legs: IN.concat([L("route", "routing", "return 301"), L("rerr", "resp", "301 → /new-page")], BACK) },
+		{ m: "DELETE", label: "/", code: 405, legs: IN.concat([L("route", "routing", "método ✕", { fail: true }), L("rerr", "resp", "405")], BACK) },
+		{ m: "PUT", label: "/", code: 501, legs: [L("in", "poll", "poll() → recv()"), L("parse", "parser", "PUT ✕", { fail: true }), L("perr", "resp", "501")].concat(BACK) },
+		{ m: "POST", label: "20 MB", code: 413, legs: [L("in", "poll", "poll() → recv()"), L("parse", "parser", "body > 10M", { fail: true }), L("perr", "resp", "413")].concat(BACK) },
+		{ m: "GET", label: "hang.py", code: 504, legs: IN.concat([L("route", "routing", ".py → CGI"), L("cgi", "cgi", "hang.py …", { wait: 1800, also: "timer" }), L("cgir", "resp", "5 s → kill → 504", { fail: true })], BACK) },
+		{ m: "TCP", label: "mudo", code: 408, legs: [L("in", "poll", "accept()"), L(null, "timer", "30 s em silêncio", { wait: 1400 }), L("out", "resp", "408", { rev: true, fail: true })].concat(BACK) }
+	];
+	var AUTO = [0, 1, 2, 3, 4, 0, 5, 6, 0, 1];
+
+	function finish(pk) {
+		pk.g._dead = true;
+		pk.g.remove();
+		packets.splice(packets.indexOf(pk), 1);
+		badge(pk.code);
+		if (pk.focus)
+			setTimeout(function () { focus = false; say(running ? "∞ poll() atende todos" : ""); }, 1200);
+	}
+
+	function step(pk, i) {
+		if (pk.g._dead)
+			return;
+		if (i >= pk.legs.length)
+			return finish(pk);
+		var leg = pk.legs[i];
+		var arrive = function () {
+			hit(leg.at, leg.fail);
+			if (leg.also)
+				hit(leg.also);
+			if (pk.focus && leg.say)
+				say(leg.say, leg.fail ? cssVar("--red") : pk.color);
+			setTimeout(function () { step(pk, i + 1); }, 180 + leg.wait);
+		};
+		if (!leg.w)
+			return arrive();
+		var wire = $("w-" + leg.w);
+		setLive(wire, true, pk.color);
+		travel(pk.g, wire, Math.max(260, wire.getTotalLength() / SPEED * 1000), leg.rev, function () {
+			setLive(wire, false, pk.color);
+			arrive();
 		});
-		showResponse(k === steps.length - 1);
 	}
 
-	function play() {
-		var last = state.scn.steps.length - 1;
-		stop();
-		if (state.idx >= last)
-			state.idx = -1;
-		btnPlay.textContent = "❚❚ Pausa";
-		go(state.idx + 1);
-		state.timer = setInterval(function () {
-			if (state.idx >= last)
-				return stop();
-			go(state.idx + 1);
-		}, STEP_MS);
+	function launch(scn, isFocus) {
+		if (isFocus) {
+			clearPackets();
+			focus = true;
+		}
+		var color = COLORS[scn.m] || COLORS.GET;
+		var g = svgEl("g", { "class": "pk", transform: "translate(134,180)" }, pkLayer);
+		svgEl("circle", { r: 10, fill: color }, g);
+		svgEl("text", { y: -16, fill: color }, g).textContent = scn.m;
+		var pk = { g: g, legs: scn.legs, code: scn.code, color: color, focus: isFocus };
+		packets.push(pk);
+		if (isFocus)
+			say(scn.m + " " + scn.label, color);
+		step(pk, 0);
 	}
 
-	function select(i, autoplay) {
-		var scn = SCENARIOS[i];
-		stop();
-		state.scn = scn;
-		state.idx = -1;
-		Array.prototype.forEach.call(document.querySelectorAll(".scn"), function (b, j) {
-			b.classList.toggle("active", i === j);
-		});
-		dots.innerHTML = "";
-		scn.steps.forEach(function (step, k) {
-			var d = document.createElement("span");
-			d.title = step.t;
-			d.addEventListener("click", function () { stop(); go(k); });
-			dots.appendChild(d);
-		});
-		rawReq.innerHTML = renderHttp(scn.req);
-		showResponse(false);
-		if (autoplay)
-			play();
-		else
-			idle();
+	function clearPackets() {
+		packets.forEach(function (pk) { pk.g._dead = true; pk.g.remove(); });
+		packets = [];
+		liveCount = {};
+		Array.prototype.forEach.call(stage.querySelectorAll(".wire.live"), function (w) { w.classList.remove("live"); });
 	}
 
-	function idle() {
-		map.classList.add("idle");
-		packet.style.opacity = "0";
-		caption.style.removeProperty("--cc");
-		caption.innerHTML = "<span class=\"cx\">Carrega em <b>▶ Reproduzir</b> ou escolhe outro pedido.</span>";
+	function stopAll() {
+		running = false;
+		focus = false;
+		timers.forEach(clearTimeout);
+		timers = [];
+		clearPackets();
 	}
 
-	/* ------------------------- wiring ------------------------- */
+	function boot() {
+		stopAll();
+		overlay.classList.remove("show");
+		stage.setAttribute("class", "stage off");
+		Array.prototype.forEach.call(stage.querySelectorAll(".lit"), function (el) { el.classList.remove("lit"); });
+		node("config").classList.add("lit");
+		say("① ler config", cssVar("--violet"));
+		later(function () {
+			$("w-boot").classList.add("lit");
+			node("poll").classList.add("lit");
+			say("② abrir sockets", cssVar("--violet"));
+		}, 900);
+		later(function () { say("③ poll() ∞", cssVar("--cyan")); }, 1700);
+		later(function () {
+			stage.classList.remove("off");
+			running = true;
+			say("∞ poll() atende todos");
+		}, 2400);
+	}
 
-	var bar = document.getElementById("scenarios");
-	SCENARIOS.forEach(function (scn, i) {
+	function halt(title, sub, fatal) {
+		stopAll();
+		stage.classList.add(fatal ? "fatal" : "dead");
+		if (fatal)
+			stage.classList.add("off");
+		$("ov-title").textContent = title;
+		$("ov-sub").textContent = sub;
+		overlay.classList.add("show");
+		say("");
+	}
+
+	setInterval(function () {
+		if (running && !focus && packets.length < 3 && !document.hidden)
+			launch(SCN[AUTO[Math.floor(Math.random() * AUTO.length)]], false);
+	}, 1300);
+
+	var chips = $("chips");
+	SCN.forEach(function (scn) {
 		var b = document.createElement("button");
 		b.type = "button";
-		b.className = "scn";
-		b.innerHTML = "<span class=\"mth " + scn.m + "\">" + scn.m + "</span>" +
-			"<span>" + esc(scn.p) + "</span>" +
-			"<em class=\"" + codeClass(scn.code) + "\">" + scn.code + "</em>";
-		b.addEventListener("click", function () { select(i, true); });
-		bar.appendChild(b);
-	});
-
-	btnPlay.addEventListener("click", function () {
-		if (state.timer)
-			stop();
-		else
-			play();
-	});
-	document.getElementById("btn-next").addEventListener("click", function () {
-		stop();
-		if (state.idx < state.scn.steps.length - 1)
-			go(state.idx + 1);
-	});
-	document.getElementById("btn-prev").addEventListener("click", function () {
-		stop();
-		if (state.idx > 0)
-			go(state.idx - 1);
-	});
-
-	var resizeTimer = null;
-	window.addEventListener("resize", function () {
-		clearTimeout(resizeTimer);
-		resizeTimer = setTimeout(drawEdges, 120);
-	});
-
-	select(0, false);
-	drawEdges();
-
-	/* autoplay once when the map scrolls into view */
-	if ("IntersectionObserver" in window) {
-		var started = false;
-		new IntersectionObserver(function (entries) {
-			if (!started && entries[0].isIntersecting && state.idx < 0) {
-				started = true;
-				play();
-			}
-		}, { threshold: 0.5 }).observe(map);
-
-		/* highlight the current section in the nav */
-		var links = {};
-		Array.prototype.forEach.call(document.querySelectorAll(".nav a[href^='#']"), function (a) {
-			links[a.getAttribute("href").slice(1)] = a;
+		b.innerHTML = "<b style=\"color:" + COLORS[scn.m] + "\">" + scn.m + "</b>" + scn.label +
+			" <em class=\"" + codeClass(scn.code) + "\">" + scn.code + "</em>";
+		b.addEventListener("click", function () {
+			if (!running)
+				return;
+			launch(scn, true);
 		});
-		var spy = new IntersectionObserver(function (entries) {
-			entries.forEach(function (en) {
-				var link = links[en.target.id];
-				if (link && en.isIntersecting) {
-					Object.keys(links).forEach(function (id) { links[id].classList.remove("active"); });
-					link.classList.add("active");
-				}
-			});
-		}, { rootMargin: "-45% 0px -50% 0px" });
-		Array.prototype.forEach.call(document.querySelectorAll("section[id]"), function (sec) { spy.observe(sec); });
+		chips.appendChild(b);
+	});
+	[["■ Ctrl+C", function () { halt("■ fim", "sinal · Ctrl+C", false); }],
+	 ["✕ config", function () { halt("exit 1", "config inválida", true); }]].forEach(function (c) {
+		var b = document.createElement("button");
+		b.type = "button";
+		b.className = "stop";
+		b.textContent = c[0];
+		b.addEventListener("click", c[1]);
+		chips.appendChild(b);
+	});
+	$("ov-btn").addEventListener("click", boot);
+
+	/* =====================================================================
+	 * 2. TESTER (real requests to this server)
+	 * ===================================================================== */
+	var tMethod = "GET";
+	var tPath = $("t-path");
+	var tBody = $("t-body");
+	var tSend = $("t-send");
+
+	function setMethod(m) {
+		tMethod = m;
+		Array.prototype.forEach.call(document.querySelectorAll("#t-methods button"), function (b) {
+			b.classList.toggle("on", b.getAttribute("data-m") === m);
+		});
+		tBody.disabled = !(m === "POST" || m === "PUT");
 	}
+
+	function realLegs(m, path, code) {
+		var c = String(code);
+		var legs = [L("in", "poll", "poll() → recv()")];
+		if (m === "PUT" || c === "501" || c === "413" || c === "400" || c === "505")
+			return legs.concat([L("parse", "parser", m + " ✕", { fail: true }), L("perr", "resp", c)], BACK);
+		legs.push(L("parse", "parser", "Parser ✓"));
+		if (c === "3xx" || c === "405")
+			return legs.concat([L("route", "routing", c === "405" ? "método ✕" : "return 3xx", { fail: c === "405" }), L("rerr", "resp", c)], BACK);
+		if (/^\/cgi-bin\/[^?]+\.py/.test(path))
+			return legs.concat([L("route", "routing", ".py → CGI"), L("cgi", "cgi", "fork + execve", { wait: 400, fail: c.charAt(0) === "5" }), L("cgir", "resp", c)], BACK);
+		return legs.concat([L("route", "routing", "location"), L("fs", "fs", m === "DELETE" ? "apaga" : (m === "POST" ? "guarda" : "lê"), { fail: c.charAt(0) !== "2" }), L("fsr", "resp", c)], BACK);
+	}
+
+	function showResult(code, text, ms, head, body) {
+		var em = $("t-code");
+		em.className = codeClass(code);
+		em.textContent = code;
+		$("t-text").textContent = text;
+		$("t-time").textContent = ms;
+		$("t-head").textContent = head;
+		$("t-out").textContent = body;
+	}
+
+	function sendTest() {
+		var path = tPath.value.trim() || "/";
+		var m = tMethod;
+		var opts = { method: m, redirect: "manual", cache: "no-store" };
+		if (m === "POST" || m === "PUT")
+			opts.body = tBody.value;
+		var t0 = performance.now();
+		tSend.disabled = true;
+		showResult("…", m + " " + path, "", "", "");
+		fetch(path, opts).then(function (res) {
+			var code = res.type === "opaqueredirect" ? "3xx" : res.status;
+			var head = [];
+			res.headers.forEach(function (v, k) { head.push(k + ": " + v); });
+			return res.text().then(function (txt) {
+				var ms = Math.round(performance.now() - t0) + " ms";
+				showResult(code, res.type === "opaqueredirect" ? "redirect" : res.statusText, ms, head.join("\n"),
+					txt.length > 3000 ? txt.slice(0, 3000) + "\n…" : txt);
+				if (running)
+					launch({ m: m, label: path, code: code, legs: realLegs(m, path, code) }, true);
+			});
+		}).catch(function () {
+			showResult("✕", "sem resposta", "", "", "");
+		}).then(function () { tSend.disabled = false; });
+	}
+
+	Array.prototype.forEach.call(document.querySelectorAll("#t-methods button"), function (b) {
+		b.addEventListener("click", function () { setMethod(b.getAttribute("data-m")); });
+	});
+	Array.prototype.forEach.call(document.querySelectorAll("#t-presets button"), function (b) {
+		b.addEventListener("click", function () {
+			setMethod(b.getAttribute("data-m"));
+			tPath.value = b.getAttribute("data-p");
+			tBody.value = b.getAttribute("data-b") || "";
+			sendTest();
+		});
+	});
+	tSend.addEventListener("click", sendTest);
+	tPath.addEventListener("keydown", function (e) { if (e.key === "Enter") sendTest(); });
+	setMethod("GET");
+
+	/* =====================================================================
+	 * 3. LOOP — client state machine
+	 * ===================================================================== */
+	(function () {
+		var token = $("s-token");
+		var seq = [["s-1", "st-read"], ["s-skip", "st-send"], ["s-keep", "st-read"], ["s-2", "st-cgi"], ["s-3", "st-send"], ["s-close", "st-close"]];
+		function mark(id) {
+			Array.prototype.forEach.call(document.querySelectorAll("#states .st"), function (s) { s.classList.toggle("cur", s.id === id); });
+		}
+		function run(i) {
+			if (i >= seq.length) {
+				mark("st-acc");
+				token.setAttribute("transform", "translate(150,115)");
+				return setTimeout(function () { run(0); }, 1200);
+			}
+			travel(token, $(seq[i][0]), 900, false, function () {
+				mark(seq[i][1]);
+				setTimeout(function () { run(i + 1); }, 700);
+			});
+		}
+		mark("st-acc");
+		token.setAttribute("transform", "translate(150,115)");
+		setTimeout(function () { run(0); }, 800);
+	})();
+
+	/* =====================================================================
+	 * 4. PARSER — bytes arrive, the state machine follows
+	 * ===================================================================== */
+	(function () {
+		var lines = document.querySelectorAll("#preq .ln");
+		var code = $("f-code");
+		var SCRIPTS = [
+			{ text: ["POST /uploads/a.txt HTTP/1.1", "Host: localhost:8080", "Content-Length: 5", "␍␊", "hello"],
+			  frames: [[0, "f-rl"], [1, "f-h"], [2, "f-h"], [3, "f-h"], [4, "f-b"], [-1, "f-ok"]] },
+			{ text: ["GET / HTTP/1.0", "", "", "", ""],
+			  frames: [[0, "f-rl"], [-2, "f-ko", "505"]] },
+			{ text: ["POST /uploads/big HTTP/1.1", "Host: localhost:8080", "Content-Length: 20971520", "", ""],
+			  frames: [[0, "f-rl"], [1, "f-h"], [2, "f-h"], [-2, "f-ko", "413"]] }
+		];
+		var si = 0;
+		function state(id) {
+			Array.prototype.forEach.call(document.querySelectorAll(".fsm .f"), function (f) { f.classList.toggle("cur", f.id === id); });
+		}
+		function play() {
+			var s = SCRIPTS[si];
+			var last = 0;
+			Array.prototype.forEach.call(lines, function (ln, i) { ln.textContent = s.text[i]; ln.className = "ln"; });
+			state("");
+			s.frames.forEach(function (fr, k) {
+				setTimeout(function () {
+					Array.prototype.forEach.call(lines, function (ln) { ln.classList.remove("cur"); });
+					if (fr[0] >= 0) {
+						lines[fr[0]].classList.add("show", "cur");
+						last = fr[0];
+					}
+					if (fr[0] === -2)
+						lines[last].classList.add("bad");
+					if (fr[2])
+						code.textContent = fr[2];
+					state(fr[1]);
+				}, 300 + k * 850);
+			});
+			setTimeout(function () { si = (si + 1) % SCRIPTS.length; play(); }, 300 + s.frames.length * 850 + 1600);
+		}
+		play();
+	})();
+
+	/* =====================================================================
+	 * 5. ROUTING — packets fall through the gates
+	 * ===================================================================== */
+	(function () {
+		var pk = $("g-pk");
+		var label = $("g-pk-t");
+		var RUNS = [{ t: "sem match", exit: 0 }, { t: "/old-page", exit: 1 }, { t: "DELETE /", exit: 2 }, { t: "/hello.py", exit: 3 }, { t: "/index.html", exit: 4 }];
+		var ri = 0;
+		function gate(i) {
+			Array.prototype.forEach.call(document.querySelectorAll("#gates .gate"), function (g, k) { g.classList.toggle("cur", k === i); });
+		}
+		function leg(k, run) {
+			if (k === run.exit) {
+				var path = run.exit === 4 ? $("g-4") : $("x-" + k);
+				return travel(pk, path, 600, false, function () {
+					gate(-1);
+					restartClass($("ex-" + run.exit), "cur");
+					setTimeout(next, 1300);
+				});
+			}
+			travel(pk, $("g-" + (k + 1)), 550, false, function () { gate(k + 1); leg(k + 1, run); });
+		}
+		function next() {
+			var run = RUNS[ri];
+			ri = (ri + 1) % RUNS.length;
+			label.textContent = run.t;
+			pk.setAttribute("transform", "translate(30,100)");
+			travel(pk, $("g-0"), 600, false, function () { gate(0); leg(0, run); });
+		}
+		next();
+	})();
+
+	/* =====================================================================
+	 * 6. CGI — normal run vs. timeout
+	 * ===================================================================== */
+	(function () {
+		var svg = $("cgi-svg");
+		function ok() {
+			svg.setAttribute("class", "cgi ok-mode");
+			setTimeout(ko, 3500);
+		}
+		function ko() {
+			svg.setAttribute("class", "cgi");
+			void svg.getBoundingClientRect();
+			svg.setAttribute("class", "cgi ko-mode");
+			setTimeout(function () { svg.classList.add("killed"); }, 5000);
+			setTimeout(ok, 7600);
+		}
+		ok();
+	})();
+
+	/* =====================================================================
+	 * 7. FIM — causes that close a connection
+	 * ===================================================================== */
+	(function () {
+		var sock = $("e-sock");
+		var i = 0;
+		function cycle() {
+			var cause = $("ec-" + i);
+			var wire = $("e-" + i);
+			cause.classList.add("cur");
+			wire.style.setProperty("--live", cssVar("--red"));
+			wire.classList.add("live");
+			setTimeout(function () { sock.classList.add("dead"); }, 700);
+			setTimeout(function () {
+				cause.classList.remove("cur");
+				wire.classList.remove("live");
+				sock.classList.remove("dead");
+				i = (i + 1) % 4;
+				setTimeout(cycle, 400);
+			}, 1800);
+		}
+		cycle();
+	})();
+
+	boot();
 })();

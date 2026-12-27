@@ -3,519 +3,325 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>WebServ · A vida de um pedido</title>
+<title>WebServ</title>
 <link rel="stylesheet" href="/html/style.css">
 </head>
 <body>
 
-<nav class="nav" id="nav">
+<nav class="nav">
 	<a class="brand" href="#top">WebServ</a>
-	<a href="#arranque" style="--c: var(--violet)">Arranque</a>
-	<a href="#loop" style="--c: var(--cyan)">Event Loop</a>
-	<a href="#request" style="--c: var(--white)">Pedido</a>
-	<a href="#parsing" style="--c: var(--amber)">Parsing</a>
+	<a href="#top" style="--c: var(--ink)">Programa</a>
+	<a href="#teste" style="--c: var(--blue)">Testar</a>
+	<a href="#loop" style="--c: var(--cyan)">Loop</a>
+	<a href="#parser" style="--c: var(--amber)">Parser</a>
 	<a href="#routing" style="--c: var(--pink)">Routing</a>
 	<a href="#fs" style="--c: var(--green)">FileSystem</a>
 	<a href="#cgi" style="--c: var(--orange)">CGI</a>
-	<a href="#respuesta" style="--c: var(--blue)">Resposta</a>
-	<a href="#fin" style="--c: var(--red)">Fim</a>
+	<a href="#fim" style="--c: var(--red)">Fim</a>
 </nav>
 
-<!-- ============================== HERO ============================== -->
+<!-- ======================= O PROGRAMA ======================= -->
 <header class="hero" id="top">
-	<p class="kicker">C++98 · um único poll() · nada bloqueia</p>
-	<h1>A vida do <span>WebServ</span></h1>
-	<p class="lead">Desde <code>./WebServer</code> até ao último byte enviado.</p>
+	<h1>WebServ</h1>
+	<p class="tag">a vida de um pedido</p>
 
-	<div class="lifeline">
-		<a href="#arranque" class="ll" style="--c: var(--violet)"><b>▶</b><span>Arranque</span></a>
-		<i class="ll-arrow"></i>
-		<a href="#arranque" class="ll" style="--c: var(--violet)"><b>⚙</b><span>Config</span></a>
-		<i class="ll-arrow"></i>
-		<a href="#arranque" class="ll" style="--c: var(--violet)"><b>⌁</b><span>Sockets</span></a>
-		<i class="ll-arrow"></i>
-		<a href="#loop" class="ll-loop">
-			<span class="ll-loop-title"><b>∞</b> poll()</span>
-			<span class="ll-cycle">
-				<span style="--c: var(--cyan)">recv</span>
-				<span style="--c: var(--amber)">parse</span>
-				<span style="--c: var(--pink)">route</span>
-				<span style="--c: var(--green)">FS</span><em>|</em><span style="--c: var(--orange)">CGI</span>
-				<span style="--c: var(--blue)">send</span>
-			</span>
-			<span class="ll-loop-sub">↻ para cada cliente, para sempre</span>
-		</a>
-		<i class="ll-arrow dashed"></i>
-		<a href="#fin" class="ll" style="--c: var(--red)"><b>■</b><span>Fim</span><small>só erro ou sinal</small></a>
+	<div class="stage-wrap">
+		<svg id="stage" class="stage off" viewBox="0 0 1200 440" role="img" aria-label="Diagrama animado do servidor">
+			<g class="wires">
+				<path id="w-boot" class="wire boot" d="M320,64 L320,108"/>
+				<path id="w-in" class="wire" d="M134,180 L250,180"/>
+				<path id="w-parse" class="wire" d="M390,180 L470,180"/>
+				<path id="w-route" class="wire" d="M610,180 L670,180"/>
+				<path id="w-fs" class="wire" d="M810,180 C860,180 870,100 920,100"/>
+				<path id="w-cgi" class="wire" d="M810,180 C860,180 870,260 920,260"/>
+				<path id="w-fsr" class="wire" d="M1060,100 C1150,100 1150,380 815,380"/>
+				<path id="w-cgir" class="wire" d="M1060,260 C1110,260 1100,380 815,380"/>
+				<path id="w-perr" class="wire err" d="M540,208 C540,330 600,380 665,380"/>
+				<path id="w-rerr" class="wire err" d="M740,208 L740,352"/>
+				<path id="w-out" class="wire" d="M665,392 C500,400 330,330 320,250"/>
+			</g>
+
+			<g class="nd" id="n-client" style="--c: var(--ink)">
+				<rect x="50" y="150" width="80" height="50" rx="6"/><path d="M40,206 h100 l-8,8 h-84 z"/>
+				<text class="sm" x="90" y="240">cliente</text>
+			</g>
+			<g class="nd" id="n-config" style="--c: var(--violet)">
+				<path d="M275,10 h72 l18,18 v36 h-90 z"/>
+				<text class="sm" x="320" y="44">config</text>
+			</g>
+			<g class="nd ring" id="n-poll" style="--c: var(--cyan)">
+				<circle class="ring-bg" cx="320" cy="180" r="70"/>
+				<circle class="ring-spin" cx="320" cy="180" r="70"/>
+				<text class="big" x="320" y="186">poll()</text>
+			</g>
+			<g class="nd" id="n-timer" style="--c: var(--cyan)">
+				<circle cx="380" cy="240" r="17"/><path class="hand" d="M380,240 V229 M380,240 H388"/>
+			</g>
+			<g class="nd" id="n-parser" style="--c: var(--amber)"><rect x="470" y="152" width="140" height="56" rx="14"/><text class="lbl" x="540" y="186">Parser</text></g>
+			<g class="nd" id="n-routing" style="--c: var(--pink)"><rect x="670" y="152" width="140" height="56" rx="14"/><text class="lbl" x="740" y="186">Routing</text></g>
+			<g class="nd" id="n-fs" style="--c: var(--green)"><rect x="920" y="72" width="140" height="56" rx="14"/><text class="lbl" x="990" y="106">FileSystem</text></g>
+			<g class="nd" id="n-cgi" style="--c: var(--orange)"><rect x="920" y="232" width="140" height="56" rx="14"/><text class="lbl" x="990" y="266">CGI</text></g>
+			<g class="nd" id="n-resp" style="--c: var(--blue)"><rect x="665" y="352" width="150" height="56" rx="14"/><text class="lbl" x="740" y="386">Resposta</text></g>
+
+			<g id="badges"></g>
+			<g id="packets"></g>
+		</svg>
+		<div class="stage-ov" id="stage-ov"><b id="ov-title">■</b><span id="ov-sub"></span><button type="button" id="ov-btn">▶ arrancar</button></div>
 	</div>
+
+	<div class="caption" id="caption">&nbsp;</div>
+	<div class="chips" id="chips"></div>
 </header>
 
-<!-- ============================== 01 ARRANQUE ============================== -->
-<section class="sec" id="arranque" style="--c: var(--violet)">
-	<div class="sec-head">
-		<span class="num">01</span>
-		<h2>Arranque</h2>
-		<p>Preparar tudo para receber pedidos.</p>
-	</div>
+<!-- ======================= TESTAR ======================= -->
+<section class="sec" id="teste" style="--c: var(--blue)">
+	<h2>Testar</h2>
 
-	<div class="pipeline">
-		<div class="stage">
-			<div class="stage-n">1</div>
-			<h3>Lançar</h3>
-			<code class="cmd">./WebServer config_files/standard.config</code>
-			<span class="ref">main.cpp</span>
-			<div class="fail">argc ≠ 2 → <b>exit 1</b></div>
-		</div>
-		<div class="stage">
-			<div class="stage-n">2</div>
-			<h3>Ler a config</h3>
-			<div class="chain">
-				<span>ficheiro</span><span>tokens</span><span>blocos</span><span>validar</span>
+	<div class="tester">
+		<div class="t-req">
+			<div class="methods" id="t-methods">
+				<button type="button" data-m="GET" class="on">GET</button>
+				<button type="button" data-m="POST">POST</button>
+				<button type="button" data-m="PUT">PUT</button>
+				<button type="button" data-m="DELETE">DELETE</button>
 			</div>
-			<p class="out">→ <code>vector&lt;ServerConfig&gt;</code></p>
-			<span class="ref">getAllServers()</span>
-			<div class="fail">sintaxe · root inexistente · listen repetido → <b>exit 1</b></div>
-		</div>
-		<div class="stage">
-			<div class="stage-n">3</div>
-			<h3>Abrir sockets</h3>
-			<div class="chain">
-				<span>socket()</span><span>REUSEADDR</span><span>O_NONBLOCK</span><span>bind()</span><span>listen()</span>
+			<div class="t-line">
+				<input id="t-path" type="text" value="/" spellcheck="false" aria-label="Caminho">
+				<button type="button" id="t-send" class="send">Enviar</button>
 			</div>
-			<p class="out">um por cada <code>listen</code></p>
-			<span class="ref">NetworkManage::initialize()</span>
-			<div class="fail">porta ocupada · IP inválido → <b>exit 1</b></div>
-		</div>
-		<div class="stage ok">
-			<div class="stage-n">4</div>
-			<h3>Entrar no loop</h3>
-			<div class="chain">
-				<span>fds de escuta</span><span>poll()</span><span>while (true)</span>
+			<div class="presets" id="t-presets">
+				<button type="button" data-m="GET" data-p="/">/</button>
+				<button type="button" data-m="GET" data-p="/cgi-bin/hello.py">hello.py</button>
+				<button type="button" data-m="POST" data-p="/cgi-bin/echo.py" data-b="hola">echo.py</button>
+				<button type="button" data-m="POST" data-p="/uploads/teste.txt" data-b="hello">upload</button>
+				<button type="button" data-m="DELETE" data-p="/uploads/teste.txt">apagar</button>
+				<button type="button" data-m="GET" data-p="/nao-existe">404</button>
+				<button type="button" data-m="GET" data-p="/old-page">301</button>
+				<button type="button" data-m="GET" data-p="/cgi-bin/hang.py">504</button>
 			</div>
-			<p class="out">pronto: à espera de ligações</p>
-			<span class="ref">EventLoop::acceptPoll()</span>
-			<div class="pass">✓ servidor a correr</div>
+			<textarea id="t-body" rows="3" spellcheck="false" placeholder="body" aria-label="Body"></textarea>
 		</div>
-	</div>
 
-	<h3 class="sub">O que sai da config</h3>
-	<div class="confmap">
-		<div class="cm"><code><b>listen</b> 127.0.0.1:8080;</code><i></i><span>um socket à escuta</span></div>
-		<div class="cm"><code><b>root</b> www;</code><i></i><span>pasta dos ficheiros</span></div>
-		<div class="cm"><code><b>client_max_body_size</b> 10M;</code><i></i><span>body maior → <em class="e">413</em></span></div>
-		<div class="cm"><code><b>error_page</b> 404 /html/errors/default.html;</code><i></i><span>página de erro própria</span></div>
-		<div class="cm"><code><b>location</b> / { methods GET; autoindex on; }</code><i></i><span>regras para uma rota</span></div>
-		<div class="cm"><code><b>location</b> /uploads { upload_dir www/uploads; }</code><i></i><span>onde se guardam os POST</span></div>
-		<div class="cm"><code><b>location</b> /cgi-bin { cgi_ext .py /usr/bin/python3; }</code><i></i><span>.py → é executado</span></div>
-		<div class="cm"><code><b>location</b> /old-page { return 301 /new-page; }</code><i></i><span>redirecionamento</span></div>
+		<div class="t-res" id="t-res">
+			<div class="t-status"><em id="t-code">—</em><span id="t-text"></span><small id="t-time"></small></div>
+			<pre id="t-head"></pre>
+			<pre id="t-out"></pre>
+		</div>
 	</div>
 </section>
 
-<!-- ============================== 02 EVENT LOOP ============================== -->
+<!-- ======================= LOOP ======================= -->
 <section class="sec" id="loop" style="--c: var(--cyan)">
-	<div class="sec-head">
-		<span class="num">02</span>
-		<h2>Event Loop</h2>
-		<p>Uma só thread atende todos. Ninguém espera por ninguém.</p>
-	</div>
+	<h2>Event Loop</h2>
 
-	<div class="loop-grid">
-		<svg class="orbit" viewBox="0 0 420 420" role="img" aria-label="poll() ao centro, rodeado pelos quatro tipos de evento">
+	<div class="stack">
+		<svg class="orbit" viewBox="0 0 420 420" role="img" aria-label="poll no centro">
 			<circle cx="210" cy="210" r="150" class="track"/>
-			<line x1="210" y1="148" x2="210" y2="104" class="spoke"/>
-			<line x1="272" y1="210" x2="316" y2="210" class="spoke"/>
-			<line x1="210" y1="272" x2="210" y2="316" class="spoke"/>
-			<line x1="148" y1="210" x2="104" y2="210" class="spoke"/>
 			<g class="spin"><circle cx="210" cy="60" r="9" class="runner"/></g>
 			<circle cx="210" cy="210" r="62" class="core"/>
-			<text x="210" y="206" class="core-t">poll()</text>
-			<text x="210" y="228" class="core-s">espera eventos</text>
-
-			<g class="sat" style="--c: var(--violet)"><circle cx="210" cy="60" r="46"/><text x="210" y="56">accept()</text><text x="210" y="74" class="s">novo cliente</text></g>
-			<g class="sat" style="--c: var(--amber)"><circle cx="360" cy="210" r="46"/><text x="360" y="206">recv()</text><text x="360" y="224" class="s">chegam dados</text></g>
-			<g class="sat" style="--c: var(--blue)"><circle cx="210" cy="360" r="46"/><text x="210" y="356">send()</text><text x="210" y="374" class="s">pode enviar</text></g>
-			<g class="sat" style="--c: var(--orange)"><circle cx="60" cy="210" r="46"/><text x="60" y="206">pipes</text><text x="60" y="224" class="s">CGI lê/escreve</text></g>
+			<text x="210" y="208" class="core-t">poll()</text>
+			<text x="210" y="232" class="core-s">1 só para tudo</text>
+			<g class="sat" style="--c: var(--violet)"><circle cx="210" cy="60" r="46"/><text x="210" y="65">accept()</text></g>
+			<g class="sat" style="--c: var(--amber)"><circle cx="360" cy="210" r="46"/><text x="360" y="215">recv()</text></g>
+			<g class="sat" style="--c: var(--blue)"><circle cx="210" cy="360" r="46"/><text x="210" y="365">send()</text></g>
+			<g class="sat" style="--c: var(--orange)"><circle cx="60" cy="210" r="46"/><text x="60" y="215">pipes</text></g>
 		</svg>
 
-		<div class="turn">
-			<h3>Uma volta do loop</h3>
-			<ol class="steps">
-				<li><b>poll()</b> espera <em>máx. 1 s · 50 ms se houver CGI</em></li>
-				<li><b>fotografia</b> dos fds com eventos</li>
-				<li><b>distribui</b> cada evento ao seu dono</li>
-				<li><b>timeouts</b> <em>CGI 5 s → 504 · cliente 30 s → 408</em></li>
-				<li class="again">↻ outra volta</li>
-			</ol>
-			<span class="ref">EventLoop/EventLoopPoll.cpp</span>
-
-			<div class="rules">
-				<span>1 só <b>poll()</b> para sockets, clientes e pipes</span>
-				<span><b>recv/send</b> só quando o poll() deixa</span>
-				<span>sockets em <b>O_NONBLOCK</b></span>
-			</div>
-		</div>
-	</div>
-
-	<h3 class="sub">Estados de um cliente</h3>
-	<div class="states">
-		<div class="st" style="--c: var(--violet)">accept()<small>novo fd</small></div>
-		<i class="st-arrow"></i>
-		<div class="st" style="--c: var(--amber)">A LER<small>POLLIN</small></div>
-		<i class="st-arrow"></i>
-		<div class="st opt" style="--c: var(--orange)">CGI<small>só pipes no poll</small></div>
-		<i class="st-arrow"></i>
-		<div class="st" style="--c: var(--blue)">A ENVIAR<small>POLLOUT</small></div>
-		<i class="st-arrow"></i>
-		<div class="st-fork">
-			<div class="st small" style="--c: var(--green)">↻ keep-alive<small>volta a A LER</small></div>
-			<div class="st small" style="--c: var(--red)">✕ close()<small>fim da ligação</small></div>
-		</div>
+		<svg class="states" id="states" viewBox="0 0 960 230" role="img" aria-label="Estados de um cliente">
+			<path id="s-1" class="wire" d="M150,115 L230,115"/>
+			<path id="s-2" class="wire" d="M350,115 L430,115"/>
+			<path id="s-3" class="wire" d="M550,115 L630,115"/>
+			<path id="s-skip" class="wire" d="M290,143 C290,205 690,205 690,143"/>
+			<path id="s-keep" class="wire" d="M690,87 C690,20 290,20 290,87"/>
+			<path id="s-close" class="wire" d="M750,115 L840,115"/>
+			<text class="sm" x="490" y="40">↻ keep-alive</text>
+			<text class="sm" x="490" y="218">sem CGI</text>
+			<g class="st" id="st-acc" style="--c: var(--violet)"><rect x="30" y="87" width="120" height="56" rx="14"/><text x="90" y="121">accept</text></g>
+			<g class="st" id="st-read" style="--c: var(--amber)"><rect x="230" y="87" width="120" height="56" rx="14"/><text x="290" y="113">LER</text><text class="sm" x="290" y="132">POLLIN</text></g>
+			<g class="st dash" id="st-cgi" style="--c: var(--orange)"><rect x="430" y="87" width="120" height="56" rx="14"/><text x="490" y="121">CGI</text></g>
+			<g class="st" id="st-send" style="--c: var(--blue)"><rect x="630" y="87" width="120" height="56" rx="14"/><text x="690" y="113">ENVIAR</text><text class="sm" x="690" y="132">POLLOUT</text></g>
+			<g class="st" id="st-close" style="--c: var(--red)"><circle cx="880" cy="115" r="34"/><text x="880" y="122">✕</text></g>
+			<circle id="s-token" class="token" r="9" cx="0" cy="0"/>
+		</svg>
 	</div>
 </section>
 
-<!-- ============================== 03 PEDIDO ============================== -->
-<section class="sec" id="request" style="--c: var(--white)">
-	<div class="sec-head">
-		<span class="num">03</span>
-		<h2>A vida de um pedido</h2>
-		<p>Escolhe um e vê o caminho.</p>
-	</div>
+<!-- ======================= PARSER ======================= -->
+<section class="sec" id="parser" style="--c: var(--amber)">
+	<h2>Parser</h2>
 
-	<div class="scenarios" id="scenarios"></div>
-
-	<div class="map-wrap">
-		<div class="map" id="map">
-			<svg class="edges" id="edges" aria-hidden="true"></svg>
-
-			<div class="col"><div class="col-t">Cliente</div>
-				<div class="node" data-node="client" style="--c: var(--white)"><b>Cliente</b><small>browser · curl</small></div>
-			</div>
-			<div class="col"><div class="col-t">EventLoop</div>
-				<div class="node" data-node="poll" style="--c: var(--cyan)"><b>poll()</b><small>espera eventos</small></div>
-				<div class="node" data-node="recv" style="--c: var(--cyan)"><b>recv()</b><small>lê bytes</small></div>
-				<div class="node" data-node="timer" style="--c: var(--cyan)"><b>Timeouts</b><small>CGI 5 s · cliente 30 s</small></div>
-			</div>
-			<div class="col"><div class="col-t">HTTP</div>
-				<div class="node" data-node="parser" style="--c: var(--amber)"><b>Parser</b><small>bytes → HttpRequest</small></div>
-			</div>
-			<div class="col"><div class="col-t">Routing</div>
-				<div class="node" data-node="routing" style="--c: var(--pink)"><b>Routing</b><small>para onde vai?</small></div>
-			</div>
-			<div class="col"><div class="col-t">Destino</div>
-				<div class="node" data-node="cgi" style="--c: var(--orange)"><b>CGI</b><small>fork · execve</small></div>
-				<div class="node" data-node="fs" style="--c: var(--green)"><b>FileSystem</b><small>lê · guarda · apaga</small></div>
-				<div class="node" data-node="redirect" style="--c: var(--pink)"><b>Redirect</b><small>return 3xx</small></div>
-				<div class="node" data-node="error" style="--c: var(--red)"><b>Erro</b><small>4xx · 5xx</small></div>
-			</div>
-			<div class="col"><div class="col-t">Resposta</div>
-				<div class="node" data-node="response" style="--c: var(--blue)"><b>HttpResponse</b><small>status · headers · body</small></div>
-				<div class="node" data-node="send" style="--c: var(--blue)"><b>send()</b><small>por partes</small></div>
-			</div>
-
-			<div class="packet" id="packet"></div>
+	<div class="duo parse">
+		<div class="req" id="preq">
+			<div class="ln" data-i="0"></div>
+			<div class="ln" data-i="1"></div>
+			<div class="ln" data-i="2"></div>
+			<div class="ln" data-i="3"></div>
+			<div class="ln" data-i="4"></div>
 		</div>
-	</div>
 
-	<div class="player">
-		<button type="button" id="btn-prev" aria-label="Passo anterior">‹</button>
-		<button type="button" id="btn-play" class="play">▶ Reproduzir</button>
-		<button type="button" id="btn-next" aria-label="Passo seguinte">›</button>
-		<div class="dots" id="dots"></div>
-	</div>
-	<div class="caption" id="caption"></div>
-
-	<div class="wire">
-		<div class="wire-box req"><div class="wire-t">Pedido</div><pre id="raw-req"></pre></div>
-		<div class="wire-box res" id="res-box"><div class="wire-t">Resposta <span id="res-code"></span></div><pre id="raw-res"></pre></div>
+		<svg class="fsm" viewBox="0 0 620 330" role="img" aria-label="Máquina de estados">
+			<path class="wire" d="M150,70 L210,70"/>
+			<path class="wire" d="M350,70 L410,70"/>
+			<path class="wire" d="M480,98 L480,160"/>
+			<path class="wire" d="M550,62 C600,62 600,30 550,30 L520,30"/>
+			<path class="wire err" d="M80,98 C80,240 200,270 230,270"/>
+			<path class="wire err" d="M280,98 L280,240"/>
+			<text class="sm" x="585" y="20">chunked ↻</text>
+			<g class="f" id="f-rl"><rect x="10" y="42" width="140" height="56" rx="14"/><text x="80" y="76">LINHA</text></g>
+			<g class="f" id="f-h"><rect x="210" y="42" width="140" height="56" rx="14"/><text x="280" y="76">HEADERS</text></g>
+			<g class="f" id="f-b"><rect x="410" y="42" width="140" height="56" rx="14"/><text x="480" y="76">BODY</text></g>
+			<g class="f ok" id="f-ok"><rect x="410" y="160" width="140" height="56" rx="14"/><text x="480" y="194">✓ Routing</text></g>
+			<g class="f ko" id="f-ko"><rect x="230" y="240" width="140" height="56" rx="14"/><text x="300" y="274">✕ <tspan id="f-code">400</tspan></text></g>
+		</svg>
 	</div>
 </section>
 
-<!-- ============================== 04 PARSING ============================== -->
-<section class="sec" id="parsing" style="--c: var(--amber)">
-	<div class="sec-head">
-		<span class="num">04</span>
-		<h2>Parsing HTTP</h2>
-		<p>Uma máquina de estados que come bytes até ter um pedido completo.</p>
-	</div>
-
-	<div class="anatomy">
-		<div class="an" style="--c: var(--amber)"><code>POST /uploads/ola.txt HTTP/1.1</code><span class="tag">REQUEST_LINE</span><span class="chk">método · rota · versão</span></div>
-		<div class="an" style="--c: var(--pink)"><code>Host: 127.0.0.1:8080</code><span class="tag">HEADERS</span><span class="chk">Host obrigatório</span></div>
-		<div class="an" style="--c: var(--pink)"><code>Content-Length: 5</code><span class="tag">HEADERS</span><span class="chk">≤ client_max_body_size</span></div>
-		<div class="an blank" style="--c: var(--muted)"><code>␍␊</code><span class="tag">linha vazia</span><span class="chk">fim dos headers</span></div>
-		<div class="an" style="--c: var(--green)"><code>hello</code><span class="tag">FIXED_BODY</span><span class="chk">exatamente N bytes</span></div>
-	</div>
-
-	<svg class="fsm" viewBox="0 0 1100 360" role="img" aria-label="Máquina de estados do parser">
-		<defs>
-			<marker id="m-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#fbbf24"/></marker>
-		</defs>
-		<g class="fsm-edges">
-			<path d="M170,165 L210,165"/>
-			<path d="M360,152 C390,152 390,65 420,65"/>
-			<path d="M360,178 C390,178 390,265 420,265"/>
-			<path d="M360,165 L930,165"/>
-			<path d="M570,65 C760,65 800,150 930,150"/>
-			<path d="M570,265 L610,265"/>
-			<path d="M685,290 C685,335 495,335 495,292"/>
-			<path d="M495,240 C495,200 875,200 875,240"/>
-			<path d="M950,265 C1005,265 1005,230 1005,192"/>
-		</g>
-		<g class="fsm-labels">
-			<text x="410" y="30" text-anchor="end">Content-Length</text>
-			<text x="410" y="312" text-anchor="end">chunked</text>
-			<text x="645" y="156">sem body</text>
-			<text x="590" y="256">N &gt; 0</text>
-			<text x="590" y="348">próximo chunk</text>
-			<text x="685" y="196">tamanho 0</text>
-		</g>
-		<g class="fsm-node"><rect x="20" y="140" width="150" height="50" rx="12"/><text x="95" y="170">REQUEST_LINE</text></g>
-		<g class="fsm-node"><rect x="210" y="140" width="150" height="50" rx="12"/><text x="285" y="170">HEADERS</text></g>
-		<g class="fsm-node"><rect x="420" y="40" width="150" height="50" rx="12"/><text x="495" y="70">FIXED_BODY</text></g>
-		<g class="fsm-node"><rect x="420" y="240" width="150" height="50" rx="12"/><text x="495" y="270">CHUNK_SIZE</text></g>
-		<g class="fsm-node"><rect x="610" y="240" width="150" height="50" rx="12"/><text x="685" y="270">CHUNK_BODY</text></g>
-		<g class="fsm-node"><rect x="800" y="240" width="150" height="50" rx="12"/><text x="875" y="270">TRAILERS</text></g>
-		<g class="fsm-node done"><rect x="930" y="140" width="150" height="50" rx="12"/><text x="1005" y="170">FINISHED ✓</text></g>
-	</svg>
-
-	<div class="parse-out">
-		<div class="po wait"><b>↻ INCOMPLETE</b><span>faltam bytes → guardam-se e espera-se outro recv()</span></div>
-		<div class="po ok"><b>✓ FINISHED</b><span>HttpRequest pronto → Routing</span></div>
-		<div class="po bad"><b>✕ FAILED</b>
-			<span class="codes">
-				<em>400</em> sintaxe · sem Host · Content-Length + chunked
-				<em>501</em> método desconhecido · gzip
-				<em>505</em> não é HTTP/1.1
-				<em>413</em> body demasiado grande
-			</span>
-		</div>
-	</div>
-	<span class="ref center">HTTP/Parser.cpp · Parser::parse()</span>
-</section>
-
-<!-- ============================== 05 ROUTING ============================== -->
+<!-- ======================= ROUTING ======================= -->
 <section class="sec" id="routing" style="--c: var(--pink)">
-	<div class="sec-head">
-		<span class="num">05</span>
-		<h2>Routing</h2>
-		<p>Quatro perguntas decidem o destino.</p>
-	</div>
+	<h2>Routing</h2>
 
-	<div class="decide">
-		<div class="q"><span class="qn">1</span><b>Que location?</b><small>a de prefixo mais longo</small><div class="exit no">nenhuma → 404</div></div>
-		<i class="q-arrow"></i>
-		<div class="q"><span class="qn">2</span><b>Tem return?</b><small>redirecionamento</small><div class="exit yes">sim → 3xx + Location</div></div>
-		<i class="q-arrow"></i>
-		<div class="q"><span class="qn">3</span><b>Método permitido?</b><small>methods GET POST…</small><div class="exit no">não → 405 + Allow</div></div>
-		<i class="q-arrow"></i>
-		<div class="q"><span class="qn">4</span><b>Extensão CGI?</b><small>cgi_ext .py</small><div class="exit cgi">sim → CGI</div></div>
-		<i class="q-arrow"></i>
-		<div class="q end"><b>FileSystem</b><small>GET · POST · DELETE</small></div>
-	</div>
+	<svg class="gates" id="gates" viewBox="0 0 1000 270" role="img" aria-label="Quatro perguntas do routing">
+		<path id="g-0" class="wire" d="M30,100 L200,100"/>
+		<path id="g-1" class="wire" d="M200,100 L400,100"/>
+		<path id="g-2" class="wire" d="M400,100 L600,100"/>
+		<path id="g-3" class="wire" d="M600,100 L800,100"/>
+		<path id="g-4" class="wire" d="M800,100 L880,100"/>
+		<path id="x-0" class="wire" d="M200,100 L200,200"/>
+		<path id="x-1" class="wire" d="M400,100 L400,200"/>
+		<path id="x-2" class="wire" d="M600,100 L600,200"/>
+		<path id="x-3" class="wire" d="M800,100 L800,200"/>
 
-	<div class="match">
-		<div class="match-path"><code>/uploads/ola.txt</code> que location ganha?</div>
-		<div class="match-rows">
-			<div class="mr"><code>/</code><span class="bar" style="--w: 8%"></span><em>coincide</em></div>
-			<div class="mr win"><code>/uploads</code><span class="bar" style="--w: 48%"></span><em>✓ ganha: mais longo</em></div>
-			<div class="mr off"><code>/cgi-bin</code><span class="bar" style="--w: 0%"></span><em>não coincide</em></div>
-		</div>
-	</div>
-	<span class="ref center">Routing/Routing.cpp · Routing::route()</span>
-</section>
+		<g class="gate" id="gt-0"><line x1="200" y1="62" x2="200" y2="138"/><text x="200" y="48">location?</text></g>
+		<g class="gate" id="gt-1"><line x1="400" y1="62" x2="400" y2="138"/><text x="400" y="48">return?</text></g>
+		<g class="gate" id="gt-2"><line x1="600" y1="62" x2="600" y2="138"/><text x="600" y="48">método?</text></g>
+		<g class="gate" id="gt-3"><line x1="800" y1="62" x2="800" y2="138"/><text x="800" y="48">.py?</text></g>
 
-<!-- ============================== 06 FILESYSTEM ============================== -->
-<section class="sec" id="fs" style="--c: var(--green)">
-	<div class="sec-head">
-		<span class="num">06</span>
-		<h2>FileSystem</h2>
-		<p>O URL transforma-se num ficheiro real.</p>
-	</div>
+		<g class="exit s4" id="ex-0"><rect x="160" y="204" width="80" height="40" rx="12"/><text x="200" y="230">404</text></g>
+		<g class="exit s3" id="ex-1"><rect x="360" y="204" width="80" height="40" rx="12"/><text x="400" y="230">301</text></g>
+		<g class="exit s4" id="ex-2"><rect x="560" y="204" width="80" height="40" rx="12"/><text x="600" y="230">405</text></g>
+		<g class="exit cg" id="ex-3"><rect x="760" y="204" width="80" height="40" rx="12"/><text x="800" y="230">CGI</text></g>
+		<g class="exit fs" id="ex-4"><rect x="880" y="78" width="110" height="44" rx="12"/><text x="935" y="106">FileSystem</text></g>
 
-	<div class="pathbuild">
-		<span class="pb root">www</span><span class="op">+</span>
-		<span class="pb uri">/uploads/ola.txt</span><span class="op">=</span>
-		<span class="pb full">www/uploads/ola.txt</span>
-	</div>
-	<div class="guards">
-		<span>urlDecode %20 → espaço</span><span>sem <code>..</code> (não sair do root)</span><span class="e">se falhar → 400</span>
-	</div>
-
-	<div class="methods">
-		<div class="m" style="--c: var(--cyan)">
-			<h3>GET</h3>
-			<div class="r"><span>ficheiro</span><em class="s2">200</em><small>+ Content-Type pela extensão</small></div>
-			<div class="r"><span>pasta com index</span><em class="s2">200</em></div>
-			<div class="r"><span>pasta + autoindex</span><em class="s2">200</em><small>listagem HTML</small></div>
-			<div class="r"><span>pasta sem nada</span><em class="s4">403</em></div>
-			<div class="r"><span>não existe</span><em class="s4">404</em></div>
-		</div>
-		<div class="m" style="--c: var(--amber)">
-			<h3>POST</h3>
-			<div class="r"><span>guardado em upload_dir</span><em class="s2">201</em><small>+ Location</small></div>
-			<div class="r"><span>já existe</span><em class="s4">409</em></div>
-			<div class="r"><span>sem upload_dir</span><em class="s4">403</em></div>
-			<div class="r"><span>sem nome no URL</span><em class="s4">400</em></div>
-		</div>
-		<div class="m" style="--c: var(--red)">
-			<h3>DELETE</h3>
-			<div class="r"><span>apagado</span><em class="s2">204</em></div>
-			<div class="r"><span>é uma pasta</span><em class="s4">403</em></div>
-			<div class="r"><span>não existe</span><em class="s4">404</em></div>
-		</div>
-	</div>
-	<span class="ref center">FileSystem/FileSysInterface.cpp · handleFileRequest()</span>
-</section>
-
-<!-- ============================== 07 CGI ============================== -->
-<section class="sec" id="cgi" style="--c: var(--orange)">
-	<div class="sec-head">
-		<span class="num">07</span>
-		<h2>CGI</h2>
-		<p>Outro programa gera a resposta. O servidor continua a atender.</p>
-	</div>
-
-	<ol class="cgi-steps">
-		<li><b>checkScript</b><small>existe? intérprete?</small></li>
-		<li><b>pipe() ×2</b><small>ida e volta</small></li>
-		<li><b>fork()</b><small>nasce o filho</small></li>
-		<li><b>filho</b><small>dup2 · chdir · execve</small></li>
-		<li><b>pai</b><small>pipes no poll()</small></li>
-		<li><b>EOF + waitpid</b><small>saída → resposta</small></li>
-	</ol>
-
-	<svg class="cgi-svg" viewBox="0 0 900 300" role="img" aria-label="Processo pai e processo filho ligados por dois pipes">
-		<defs>
-			<marker id="m-or" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#fb923c"/></marker>
-		</defs>
-		<path d="M145,40 C145,0 755,0 755,40" class="fork" marker-end="url(#m-or)"/>
-		<text x="450" y="22" class="fork-t">fork() + execve()</text>
-
-		<rect x="20" y="40" width="250" height="230" rx="18" class="proc parent"/>
-		<text x="145" y="80" class="pt">WebServ</text>
-		<text x="145" y="102" class="ps">processo pai</text>
-		<text x="145" y="226" class="ps">pipes dentro do</text>
-		<text x="145" y="246" class="ps">mesmo poll()</text>
-
-		<rect x="630" y="40" width="250" height="230" rx="18" class="proc child"/>
-		<text x="755" y="80" class="pt">python3 hello.py</text>
-		<text x="755" y="102" class="ps">processo filho</text>
-		<text x="755" y="226" class="ps">cwd: www/cgi-bin</text>
-		<text x="755" y="246" class="ps">env: variáveis CGI</text>
-
-		<rect x="270" y="120" width="360" height="36" rx="18" class="pipe"/>
-		<line x1="285" y1="138" x2="615" y2="138" class="flow right"/>
-		<text x="450" y="114" class="pl">① body → stdin</text>
-
-		<rect x="270" y="180" width="360" height="36" rx="18" class="pipe"/>
-		<line x1="615" y1="198" x2="285" y2="198" class="flow left"/>
-		<text x="450" y="236" class="pl">② stdout → resposta</text>
+		<g id="g-pk" class="gpk"><circle r="10"/><text y="-18" id="g-pk-t"></text></g>
 	</svg>
-
-	<div class="cgi-bottom">
-		<div class="env">
-			<h3>Variáveis de ambiente</h3>
-			<div class="chips">
-				<span>REQUEST_METHOD</span><span>QUERY_STRING</span><span>CONTENT_LENGTH</span><span>CONTENT_TYPE</span>
-				<span>SCRIPT_NAME</span><span>SERVER_PORT</span><span>HTTP_*</span>
-			</div>
-		</div>
-		<div class="cgi-out">
-			<h3>Saída do script</h3>
-			<pre><span class="h">Content-Type: text/html</span>
-<span class="b">␍␊</span>
-<span class="d">&lt;h1&gt;Hello!&lt;/h1&gt;</span></pre>
-			<p>headers <b>+</b> linha vazia <b>+</b> body → o servidor acrescenta o status e o Content-Length</p>
-		</div>
-		<div class="cgi-res">
-			<h3>Resultados</h3>
-			<div class="r"><em class="s2">200</em><span>saída correta</span></div>
-			<div class="r"><em class="s3">302</em><span>o script envia Location</span></div>
-			<div class="r"><em class="s5">502</em><span>crash sem saída · headers inválidos</span></div>
-			<div class="r"><em class="s5">504</em><span>&gt; 5 s → kill(SIGKILL)</span></div>
-		</div>
-	</div>
-	<span class="ref center">Routing/RoutingCgi.cpp → Cgi/Cgi.cpp → EventLoop/EventLoopCgi.cpp</span>
 </section>
 
-<!-- ============================== 08 RESPOSTA ============================== -->
-<section class="sec" id="respuesta" style="--c: var(--blue)">
-	<div class="sec-head">
-		<span class="num">08</span>
-		<h2>Resposta</h2>
-		<p>Monta-se inteira, envia-se por partes.</p>
+<!-- ======================= FILESYSTEM ======================= -->
+<section class="sec" id="fs" style="--c: var(--green)">
+	<h2>FileSystem</h2>
+
+	<div class="path-anim">
+		<span class="pp root">www</span>
+		<span class="pp plus">+</span>
+		<span class="pp uri">/uploads/a.txt</span>
+		<span class="pp eq">=</span>
+		<span class="pp full">www/uploads/a.txt</span>
 	</div>
 
-	<div class="res-grid">
-		<div class="anatomy small">
-			<div class="an" style="--c: var(--blue)"><code>HTTP/1.1 200 OK</code><span class="tag">status line</span></div>
-			<div class="an" style="--c: var(--pink)"><code>Content-Type: text/html</code><span class="tag">header</span></div>
-			<div class="an" style="--c: var(--pink)"><code>Content-Length: 40</code><span class="tag">header</span></div>
-			<div class="an blank" style="--c: var(--muted)"><code>␍␊</code><span class="tag">linha vazia</span></div>
-			<div class="an" style="--c: var(--green)"><code>&lt;h1&gt;Hello!&lt;/h1&gt;…</code><span class="tag">body</span></div>
-			<span class="ref">Responses/HttpResponse.cpp</span>
-		</div>
+	<svg class="lanes" viewBox="0 0 900 270" role="img" aria-label="GET POST DELETE">
+		<g class="lane" style="--c: var(--cyan)">
+			<text class="m" x="20" y="56">GET</text>
+			<path class="wire" d="M110,50 L560,50"/>
+			<g class="ico" transform="translate(320,26)"><path d="M0,0 h28 l10,10 v38 h-38 z"/><path d="M8,20 h22 M8,28 h22 M8,36 h14"/></g>
+			<circle class="dot" r="8"><animateMotion dur="2.4s" repeatCount="indefinite" path="M110,50 L560,50"/></circle>
+			<g class="res"><rect x="580" y="30" width="70" height="40" rx="12" class="s2"/><text x="615" y="56">200</text></g>
+			<g class="res"><rect x="665" y="30" width="70" height="40" rx="12" class="s4"/><text x="700" y="56">403</text></g>
+			<g class="res"><rect x="750" y="30" width="70" height="40" rx="12" class="s4"/><text x="785" y="56">404</text></g>
+		</g>
+		<g class="lane" style="--c: var(--amber)">
+			<text class="m" x="20" y="141">POST</text>
+			<path class="wire" d="M110,135 L560,135"/>
+			<g class="ico" transform="translate(320,111)"><path d="M0,0 h28 l10,10 v38 h-38 z"/><path d="M19,17 v20 M9,27 h20"/></g>
+			<circle class="dot" r="8"><animateMotion dur="2.4s" begin="-0.8s" repeatCount="indefinite" path="M110,135 L560,135"/></circle>
+			<g class="res"><rect x="580" y="115" width="70" height="40" rx="12" class="s2"/><text x="615" y="141">201</text></g>
+			<g class="res"><rect x="665" y="115" width="70" height="40" rx="12" class="s4"/><text x="700" y="141">409</text></g>
+		</g>
+		<g class="lane" style="--c: var(--red)">
+			<text class="m" x="20" y="226">DELETE</text>
+			<path class="wire" d="M110,220 L560,220"/>
+			<g class="ico" transform="translate(320,198)"><path d="M2,10 h34 M10,10 v-6 h18 v6 M6,10 l3,36 h20 l3,-36"/></g>
+			<circle class="dot" r="8"><animateMotion dur="2.4s" begin="-1.6s" repeatCount="indefinite" path="M110,220 L560,220"/></circle>
+			<g class="res"><rect x="580" y="200" width="70" height="40" rx="12" class="s2"/><text x="615" y="226">204</text></g>
+			<g class="res"><rect x="665" y="200" width="70" height="40" rx="12" class="s4"/><text x="700" y="226">404</text></g>
+		</g>
+	</svg>
+</section>
 
-		<div class="sending">
-			<h3>Envio por partes</h3>
-			<div class="buf"><span class="fill"></span><span class="mark" style="left: 33%"></span><span class="mark" style="left: 66%"></span></div>
-			<div class="buf-l"><span>send() #1</span><span>send() #2</span><span>send() #3</span></div>
-			<p>Cada <b>POLLOUT</b> envia o que couber. Se sobrar algo, continua na volta seguinte.</p>
-			<span class="ref">sendWithPoll()</span>
-		</div>
-	</div>
+<!-- ======================= CGI ======================= -->
+<section class="sec" id="cgi" style="--c: var(--orange)">
+	<h2>CGI</h2>
 
-	<h3 class="sub">E depois de enviar?</h3>
-	<div class="after">
-		<div class="af" style="--c: var(--green)"><b>↻ keep-alive</b><span>por defeito em HTTP/1.1</span><small>reset do parser → volta a A LER</small></div>
-		<div class="af" style="--c: var(--red)"><b>✕ close()</b><span>se pediu <code>Connection: close</code></span><small>fecha-se o fd</small></div>
+	<svg class="cgi" id="cgi-svg" viewBox="0 0 900 330" role="img" aria-label="Processo pai e filho com dois pipes">
+		<path d="M145,60 C145,10 755,10 755,60" class="fork"/>
+		<text x="450" y="50" class="tag-t">fork() + execve()</text>
+
+		<rect x="20" y="60" width="250" height="230" rx="18" class="proc parent"/>
+		<text x="145" y="110" class="pt">WebServ</text>
+		<text x="145" y="250" class="ps">pipes no poll()</text>
+
+		<g class="child-g">
+			<rect x="630" y="60" width="250" height="230" rx="18" class="proc child"/>
+			<text x="755" y="110" class="pt">python3</text>
+			<text x="755" y="134" class="ps">script.py</text>
+			<circle cx="840" cy="250" r="22" class="timer-bg"/>
+			<circle cx="840" cy="250" r="22" class="timer"/>
+			<text x="840" y="255" class="ps">5 s</text>
+			<text x="755" y="200" class="kill">kill</text>
+		</g>
+
+		<rect x="270" y="140" width="360" height="36" rx="18" class="pipe"/>
+		<line x1="285" y1="158" x2="615" y2="158" class="flow in"/>
+		<text x="450" y="132" class="pl">stdin ← body</text>
+
+		<rect x="270" y="200" width="360" height="36" rx="18" class="pipe"/>
+		<line x1="615" y1="218" x2="285" y2="218" class="flow out"/>
+		<text x="450" y="256" class="pl">stdout → resposta</text>
+
+		<g class="cgi-res ok"><rect x="95" y="150" width="100" height="44" rx="12" class="s2"/><text x="145" y="179">200</text></g>
+		<g class="cgi-res ko"><rect x="95" y="150" width="100" height="44" rx="12" class="s5"/><text x="145" y="179">504</text></g>
+	</svg>
+</section>
+
+<!-- ======================= FIM ======================= -->
+<section class="sec" id="fim" style="--c: var(--red)">
+	<h2>Fim</h2>
+
+	<div class="duo even">
+		<svg class="ends" id="ends" viewBox="0 0 460 380" role="img" aria-label="Fim de uma ligação">
+			<text class="h" x="230" y="28">ligação</text>
+			<path class="wire" id="e-0" d="M90,122 C150,140 170,190 196,200"/>
+			<path class="wire" id="e-1" d="M370,122 C310,140 290,190 264,200"/>
+			<path class="wire" id="e-2" d="M90,298 C150,280 170,230 196,220"/>
+			<path class="wire" id="e-3" d="M370,298 C310,280 290,230 264,220"/>
+			<g class="cause" id="ec-0"><rect x="20" y="78" width="140" height="44" rx="12"/><text x="90" y="105">recv = 0</text></g>
+			<g class="cause" id="ec-1"><rect x="300" y="78" width="140" height="44" rx="12"/><text x="370" y="105">close</text></g>
+			<g class="cause" id="ec-2"><rect x="20" y="298" width="140" height="44" rx="12"/><text x="90" y="325">POLLERR</text></g>
+			<g class="cause" id="ec-3"><rect x="300" y="298" width="140" height="44" rx="12"/><text x="370" y="325">30 s → 408</text></g>
+			<g class="sock" id="e-sock"><circle cx="230" cy="210" r="36"/><text x="230" y="216">fd</text></g>
+		</svg>
+
+		<svg class="ends prog" viewBox="0 0 460 380" role="img" aria-label="Fim do programa">
+			<text class="h" x="230" y="28">programa</text>
+			<path class="inf-bg" d="M230,140 C190,80 100,80 100,140 C100,200 190,200 230,140 C270,80 360,80 360,140 C360,200 270,200 230,140 Z"/>
+			<path class="inf" d="M230,140 C190,80 100,80 100,140 C100,200 190,200 230,140 C270,80 360,80 360,140 C360,200 270,200 230,140 Z"/>
+			<text class="code" x="230" y="232">while (true)</text>
+			<path class="wire err x1" d="M150,250 L110,300"/>
+			<path class="wire err x2" d="M310,250 L350,300"/>
+			<g class="out"><rect x="20" y="302" width="180" height="48" rx="12"/><text x="110" y="331">erro arranque</text></g>
+			<g class="out"><rect x="260" y="302" width="180" height="48" rx="12"/><text x="350" y="331">sinal · Ctrl+C</text></g>
+		</svg>
 	</div>
 </section>
 
-<!-- ============================== 09 FIM ============================== -->
-<section class="sec" id="fin" style="--c: var(--red)">
-	<div class="sec-head">
-		<span class="num">09</span>
-		<h2>Quando termina?</h2>
-		<p>Uma ligação termina muitas vezes. O programa, quase nunca.</p>
-	</div>
-
-	<div class="ends">
-		<div class="end-card">
-			<h3>Fim de uma ligação</h3>
-			<div class="er"><b>recv() = 0</b><span>o cliente fechou</span></div>
-			<div class="er"><b>Connection: close</b><span>depois de enviar a resposta</span></div>
-			<div class="er"><b>POLLERR · POLLHUP</b><span>socket partido</span></div>
-			<div class="er"><b>30 s em silêncio</b><span>408 e rua</span></div>
-			<div class="er"><b>send() falha</b><span>o cliente já não está</span></div>
-			<p class="end-note">Tudo passa por <code>closeClientFd()</code>: sai do poll, mata o seu CGI se tiver e é apagado.</p>
-		</div>
-
-		<div class="end-card big">
-			<code class="forever">while (true)</code>
-			<p class="forever-s">O servidor não para sozinho.</p>
-			<h3>Só termina se…</h3>
-			<div class="er"><b>o arranque falhar</b><span>args · config · bind → exit 1</span></div>
-			<div class="er"><b>receber um sinal</b><span>Ctrl+C · kill → o SO fecha tudo</span></div>
-			<div class="er"><b>exceção inesperada</b><span>o main apanha-a → exit 1</span></div>
-		</div>
-	</div>
-</section>
-
-<!-- ============================== MAPA DE PASTAS ============================== -->
 <footer class="files">
-	<h3>Onde vive cada coisa</h3>
-	<div class="fgrid">
-		<div style="--c: var(--violet)"><code>Server_Configuration/</code><span>lê e valida a config</span></div>
-		<div style="--c: var(--violet)"><code>Network/</code><span>abre os sockets</span></div>
-		<div style="--c: var(--cyan)"><code>EventLoop/</code><span>poll, clientes, timeouts</span></div>
-		<div style="--c: var(--amber)"><code>HTTP/</code><span>faz o parsing do pedido</span></div>
-		<div style="--c: var(--pink)"><code>Routing/</code><span>decide o destino</span></div>
-		<div style="--c: var(--green)"><code>FileSystem/</code><span>ficheiros e pastas</span></div>
-		<div style="--c: var(--orange)"><code>Cgi/</code><span>processos filho</span></div>
-		<div style="--c: var(--blue)"><code>Responses/</code><span>monta a resposta</span></div>
-	</div>
-	<p class="credit">WebServ · 42 · clumertz · frnicola · adpinhei</p>
+	<span style="--c: var(--violet)">Server_Configuration/</span>
+	<span style="--c: var(--violet)">Network/</span>
+	<span style="--c: var(--cyan)">EventLoop/</span>
+	<span style="--c: var(--amber)">HTTP/</span>
+	<span style="--c: var(--pink)">Routing/</span>
+	<span style="--c: var(--green)">FileSystem/</span>
+	<span style="--c: var(--orange)">Cgi/</span>
+	<span style="--c: var(--blue)">Responses/</span>
 </footer>
 
 <script src="/html/app.js"></script>
