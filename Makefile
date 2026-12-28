@@ -5,6 +5,10 @@ NAME_1 = WebServer
 
 CFLAGS = -Wall -Wextra -Werror -std=c++98
 
+# -MMD -MP write a .d file per object listing the headers it includes,
+# so changing a .hpp rebuilds every .cpp that uses it.
+DEPFLAGS = -MMD -MP
+
 CC = c++
 
 INC = -I ./
@@ -98,7 +102,9 @@ $(BUILD_DIR):
 ###############################################################################
 $(BUILD_DIR)/%.o: %.cpp
 	@mkdir -p $(@D)
-	@$(CC) $(CFLAGS) $(INC) -c $< -o $@
+	@$(CC) $(CFLAGS) $(DEPFLAGS) $(INC) -c $< -o $@
+
+-include $(OBJ_FILES:.o=.d)
 
 ###############################################################################
 #                               Build executable                              #
