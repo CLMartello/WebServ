@@ -44,7 +44,8 @@ ParseResult Parser::parse(ClientRequest &client, const char* bytes, std::size_t 
     {
         _result._parsingStatus = COMPLETE;
         client.getHttpRequest() = getHttpRequest();
-        client.getRouting().route(client, serverConfig.getLocations(), serverConfig);
+        const ServerConfig& server = client.selectServer(serverConfig);
+        client.getRouting().route(client, server.getLocations(), server);
         //resetParser();
     }
     if (_state == FAILED)

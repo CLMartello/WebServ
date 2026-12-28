@@ -72,7 +72,7 @@ void EventLoop::acceptConnectionWithPoll(int serverFd)
 		return;
 	}
 	ClientRequest client(clientFd);
-	client.setServerConfig(listener->getServerConfig());
+	client.setListener(listener);
 	client.getPullFd().fd = clientFd;
 	client.getPullFd().events = POLLIN;
 	client.getPullFd().revents = 0;

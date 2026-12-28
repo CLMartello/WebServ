@@ -20,10 +20,13 @@ BUILD_DIR := build
 #                               Source Files                                  #
 ###############################################################################
 SRC_FILES := 	./Network/NetworkManage.cpp \
+				./Network/NetworkManageInit.cpp \
 				./Network/ListeningSocket/ListeningSocket.cpp \
 				./Network/ListeningSocket/SocketAddress.cpp \
+				./Network/ListeningSocket/ListeningSocketHosts.cpp \
 				\
 				./EventLoop/ClientRequest.cpp \
+				./EventLoop/ClientRequestHost.cpp \
 				./EventLoop/EventLoop.cpp \
 				./EventLoop/EventLoopPoll.cpp \
 				./EventLoop/EventLoopIO.cpp \

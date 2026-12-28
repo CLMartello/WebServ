@@ -19,7 +19,7 @@ class	ListeningSocket
 {
 	private:
 		_interfaceStruct	_config;
-		ServerConfig		_serverConfig;
+		std::vector<ServerConfig>	_serverConfigs;	// [0] is the default server
 		sockaddr_in			_addr;
 		int					_fd;
 
@@ -36,6 +36,11 @@ class	ListeningSocket
 		void			initialize();
 		void			setServerConfig(const ServerConfig& config);
 		const ServerConfig*	getServerConfig() const;
+
+		// ListeningSocketHosts.cpp
+		void				addServerConfig(const ServerConfig& config);
+		const ServerConfig*	findServerConfig(const std::string& hostName) const;
+		bool				sameInterface(const _interfaceStruct& other) const;
 };
 
 #endif

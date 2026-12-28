@@ -12,6 +12,8 @@
 #include <string>
 #include <vector>
 
+class ListeningSocket;
+
 class ClientRequest
 {
 	private:
@@ -26,6 +28,7 @@ class ClientRequest
 		std::size_t		_responseBytesSent;
 		bool			_closeAfterResponse;
 		Cgi* 			_cgi;
+		const ListeningSocket*	_listener;
 
 	public:
 		ClientRequest();
@@ -61,6 +64,10 @@ class ClientRequest
     	void			setCgi(Cgi* cgi);
     	bool			hasCgi() const;
     	void			clearCgi();
+
+		// ClientRequestHost.cpp
+		void				setListener(const ListeningSocket* listener);
+		const ServerConfig&	selectServer(const ServerConfig& fallback);
 };
 
 #endif
