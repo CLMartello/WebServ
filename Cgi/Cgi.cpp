@@ -255,10 +255,7 @@ void Cgi::onReadable()
 	}
 	if (n == 0)
 	{
-		closeOutFd();
-		_eofReached = true;
-		reapChild(false);
-		finalizeIfReady();
+		onOutputClosed();
 		return;
 	}
 	abort();

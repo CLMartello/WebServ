@@ -31,10 +31,23 @@ void EventLoop::handleCgiEvent(int cgiFd, short revents)
 		return;
 	}
 	Cgi* cgi = getClient(clientFd).getCgi();
-	if (cgiFd == cgi->getWriteFd() && (revents & (POLLOUT | POLLERR | POLLHUP | POLLNVAL)))
-		cgi->onWritable();
-	else if (cgiFd == cgi->getReadFd() && (revents & (POLLIN | POLLERR | POLLHUP | POLLNVAL)))
-		cgi->onReadable();
+	short pipeEnd = POLLERR | POLLHUP | POLLNVAL;
+	// stdin pipe: an error means the script closed it, so never write then.
+	if (cgiFd == cgi->getWriteFd())
+	{
+		if (revents & pipeEnd)
+			cgi->onInputClosed();
+		else if (revents & POLLOUT)
+			cgi->onWritable();
+	}
+	// stdout pipe: POLLIN first, so output sent before a hangup is read.
+	else if (cgiFd == cgi->getReadFd())
+	{
+		if (revents & POLLIN)
+			cgi->onReadable();
+		else if (revents & pipeEnd)
+			cgi->onOutputClosed();
+	}
 	updateCgi(clientFd);
 }
 

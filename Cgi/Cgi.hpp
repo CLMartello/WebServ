@@ -44,6 +44,8 @@ public:
 	int					getWriteFd() const;
 	void				onReadable();
 	void				onWritable();
+	void				onInputClosed();
+	void				onOutputClosed();
 	bool				isDone() const;
 	bool				hasTimedOut(time_t now) const;
 	bool				tryFinish(time_t now);
