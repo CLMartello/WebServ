@@ -257,6 +257,8 @@ bool Parser::parseChunkSize()
 
 bool Parser::parseChunkBody()
 {
+    if (_incompleteBuffer.size() < _currentChunkSize + 2)
+        return (false);
     _httpRequest.setBody(_incompleteBuffer, _currentChunkSize);
     _incompleteBuffer.erase(0, _currentChunkSize);
 
