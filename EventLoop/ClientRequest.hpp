@@ -6,8 +6,10 @@
 #include "Responses/HttpResponse.hpp"
 #include "Server_Configuration/includes/ServerConfig.hpp"
 #include "HTTP/Parser.hpp"
+#include "Cgi/Cgi.hpp"
 #include <unistd.h>
 #include <poll.h>
+#include <string>
 #include <vector>
 
 class ClientRequest
@@ -20,10 +22,15 @@ class ClientRequest
 		Routing			_routing;
 		HttpResponse	_httpResponse;
 		const ServerConfig*	_serverConfig;
+		std::string		_responseBuffer;
+		std::size_t		_responseBytesSent;
+		bool			_closeAfterResponse;
+		Cgi* 			_cgi;
 
 	public:
 		ClientRequest();
 		ClientRequest(int id);
+		ClientRequest(const ClientRequest& other);
 		ClientRequest& operator=(const ClientRequest& other);
 		~ClientRequest();
 
@@ -34,6 +41,9 @@ class ClientRequest
 		Routing&		getRouting();
 		HttpResponse&	getHttpResponse();
 		const ServerConfig*	getServerConfig() const;
+		const std::string&	getResponseBuffer() const;
+		std::size_t		getResponseBytesSent() const;
+		bool			getCloseAfterResponse() const;
 
 		void	setId(int id);
 		void	setPullFd(const pollfd& clientFd);
@@ -42,6 +52,15 @@ class ClientRequest
 		void	setRouting(const Routing& routing);
 		void	setHttpResponse(const HttpResponse& httpResponse);
 		void	setServerConfig(const ServerConfig* serverConfig);
+		void	setResponseBuffer(const std::string& response, bool closeAfterResponse);
+		void	advanceResponseBytes(std::size_t bytes);
+		void	clearResponseBuffer();
+
+		// CGI
+		Cgi*			getCgi() const;
+    	void			setCgi(Cgi* cgi);
+    	bool			hasCgi() const;
+    	void			clearCgi();
 };
 
 #endif

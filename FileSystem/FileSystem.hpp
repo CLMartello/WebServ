@@ -5,6 +5,7 @@
 #include "../Server_Configuration/includes/LocationConfig.hpp"
 #include <string>
 #include <fstream>
+#include <cstdio>
 #include <sstream>
 #include <cstdlib>
 #include <cctype>

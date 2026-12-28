@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WebServ</title>
+<link rel="stylesheet" href="/html/style.css">
+</head>
+<body>
+
+<nav class="nav">
+	<a class="brand" href="#top">WebServ</a>
+	<a href="#top" style="--c: var(--ink)">Programa</a>
+	<a href="#teste" style="--c: var(--blue)">Testar</a>
+	<a href="#loop" style="--c: var(--cyan)">Loop</a>
+	<a href="#parser" style="--c: var(--amber)">Parser</a>
+	<a href="#routing" style="--c: var(--pink)">Routing</a>
+	<a href="#fs" style="--c: var(--green)">FileSystem</a>
+	<a href="#cgi" style="--c: var(--orange)">CGI</a>
+	<a href="#fim" style="--c: var(--red)">Fim</a>
+</nav>
+
+<!-- ======================= O PROGRAMA ======================= -->
+<header class="hero" id="top">
+	<h1>WebServ</h1>
+	<p class="tag">a vida de um pedido</p>
+
+	<div class="stage-wrap">
+		<svg id="stage" class="stage off" viewBox="0 0 1200 440" role="img" aria-label="Diagrama animado do servidor">
+			<g class="wires">
+				<path id="w-boot" class="wire boot" d="M320,64 L320,108"/>
+				<path id="w-in" class="wire" d="M134,180 L250,180"/>
+				<path id="w-parse" class="wire" d="M390,180 L470,180"/>
+				<path id="w-route" class="wire" d="M610,180 L670,180"/>
+				<path id="w-fs" class="wire" d="M810,180 C860,180 870,100 920,100"/>
+				<path id="w-cgi" class="wire" d="M810,180 C860,180 870,260 920,260"/>
+				<path id="w-fsr" class="wire" d="M1060,100 C1150,100 1150,380 815,380"/>
+				<path id="w-cgir" class="wire" d="M1060,260 C1110,260 1100,380 815,380"/>
+				<path id="w-perr" class="wire err" d="M540,208 C540,330 600,380 665,380"/>
+				<path id="w-rerr" class="wire err" d="M740,208 L740,352"/>
+				<path id="w-out" class="wire" d="M665,392 C500,400 330,330 320,250"/>
+			</g>
+
+			<g class="nd" id="n-client" style="--c: var(--ink)">
+				<rect x="50" y="150" width="80" height="50" rx="6"/><path d="M40,206 h100 l-8,8 h-84 z"/>
+				<text class="sm" x="90" y="240">cliente</text>
+			</g>
+			<g class="nd" id="n-config" style="--c: var(--violet)">
+				<path d="M275,10 h72 l18,18 v36 h-90 z"/>
+				<text class="sm" x="320" y="44">config</text>
+			</g>
+			<g class="nd ring" id="n-poll" style="--c: var(--cyan)">
+				<circle class="ring-bg" cx="320" cy="180" r="70"/>
+				<circle class="ring-spin" cx="320" cy="180" r="70"/>
+				<text class="big" x="320" y="186">poll()</text>
+			</g>
+			<g class="nd" id="n-timer" style="--c: var(--cyan)">
+				<circle cx="380" cy="240" r="17"/><path class="hand" d="M380,240 V229 M380,240 H388"/>
+			</g>
+			<g class="nd" id="n-parser" style="--c: var(--amber)"><rect x="470" y="152" width="140" height="56" rx="14"/><text class="lbl" x="540" y="186">Parser</text></g>
+			<g class="nd" id="n-routing" style="--c: var(--pink)"><rect x="670" y="152" width="140" height="56" rx="14"/><text class="lbl" x="740" y="186">Routing</text></g>
+			<g class="nd" id="n-fs" style="--c: var(--green)"><rect x="920" y="72" width="140" height="56" rx="14"/><text class="lbl" x="990" y="106">FileSystem</text></g>
+			<g class="nd" id="n-cgi" style="--c: var(--orange)"><rect x="920" y="232" width="140" height="56" rx="14"/><text class="lbl" x="990" y="266">CGI</text></g>
+			<g class="nd" id="n-resp" style="--c: var(--blue)"><rect x="665" y="352" width="150" height="56" rx="14"/><text class="lbl" x="740" y="386">Resposta</text></g>
+
+			<g id="badges"></g>
+			<g id="packets"></g>
+		</svg>
+		<div class="stage-ov" id="stage-ov"><b id="ov-title">■</b><span id="ov-sub"></span><button type="button" id="ov-btn">▶ arrancar</button></div>
+	</div>
+
+	<div class="caption" id="caption">&nbsp;</div>
+	<div class="chips" id="chips"></div>
+</header>
+
+<!-- ======================= TESTAR ======================= -->
+<section class="sec" id="teste" style="--c: var(--blue)">
+	<h2>Testar</h2>
+
+	<div class="tester">
+		<div class="t-req">
+			<div class="methods" id="t-methods">
+				<button type="button" data-m="GET" class="on">GET</button>
+				<button type="button" data-m="POST">POST</button>
+				<button type="button" data-m="PUT">PUT</button>
+				<button type="button" data-m="DELETE">DELETE</button>
+			</div>
+			<div class="t-line">
+				<input id="t-path" type="text" value="/" spellcheck="false" aria-label="Caminho">
+				<button type="button" id="t-send" class="send">Enviar</button>
+			</div>
+			<div class="presets" id="t-presets">
+				<button type="button" data-m="GET" data-p="/">/</button>
+				<button type="button" data-m="GET" data-p="/cgi-bin/hello.py">hello.py</button>
+				<button type="button" data-m="POST" data-p="/cgi-bin/echo.py" data-b="hola">echo.py</button>
+				<button type="button" data-m="POST" data-p="/uploads/teste.txt" data-b="hello">upload</button>
+				<button type="button" data-m="DELETE" data-p="/uploads/teste.txt">apagar</button>
+				<button type="button" data-m="GET" data-p="/nao-existe">404</button>
+				<button type="button" data-m="GET" data-p="/old-page">301</button>
+				<button type="button" data-m="GET" data-p="/cgi-bin/hang.py">504</button>
+				<button type="button" data-m="GET" data-p="/images/download.jpeg">imagem</button>
+				<button type="button" data-m="PUT" data-p="/" data-b="hello">PUT</button>
+			</div>
+			<textarea id="t-body" rows="3" spellcheck="false" placeholder="body" aria-label="Body"></textarea>
+		</div>
+
+		<div class="t-res" id="t-res">
+			<div class="t-status"><em id="t-code">—</em><span id="t-text"></span><small id="t-time"></small></div>
+			<div class="trace" id="t-trace"></div>
+			<pre id="t-head"></pre>
+			<pre id="t-out"></pre>
+			<img id="t-img" alt="" hidden>
+		</div>
+	</div>
+</section>
+
+<!-- ======================= LOOP ======================= -->
+<section class="sec" id="loop" style="--c: var(--cyan)">
+	<h2>Event Loop</h2>
+
+	<div class="stack">
+		<svg class="orbit" viewBox="0 0 420 420" role="img" aria-label="poll no centro">
+			<circle cx="210" cy="210" r="150" class="track"/>
+			<g class="spin"><circle cx="210" cy="60" r="9" class="runner"/></g>
+			<circle cx="210" cy="210" r="62" class="core"/>
+			<text x="210" y="208" class="core-t">poll()</text>
+			<text x="210" y="232" class="core-s">1 só para tudo</text>
+			<g class="sat" style="--c: var(--violet)"><circle cx="210" cy="60" r="46"/><text x="210" y="65">accept()</text></g>
+			<g class="sat" style="--c: var(--amber)"><circle cx="360" cy="210" r="46"/><text x="360" y="215">recv()</text></g>
+			<g class="sat" style="--c: var(--blue)"><circle cx="210" cy="360" r="46"/><text x="210" y="365">send()</text></g>
+			<g class="sat" style="--c: var(--orange)"><circle cx="60" cy="210" r="46"/><text x="60" y="215">pipes</text></g>
+		</svg>
+
+		<svg class="states" id="states" viewBox="0 0 960 230" role="img" aria-label="Estados de um cliente">
+			<path id="s-1" class="wire" d="M150,115 L230,115"/>
+			<path id="s-2" class="wire" d="M350,115 L430,115"/>
+			<path id="s-3" class="wire" d="M550,115 L630,115"/>
+			<path id="s-skip" class="wire" d="M290,143 C290,205 690,205 690,143"/>
+			<path id="s-keep" class="wire" d="M690,87 C690,20 290,20 290,87"/>
+			<path id="s-close" class="wire" d="M750,115 L840,115"/>
+			<text class="sm" x="490" y="40">↻ keep-alive</text>
+			<text class="sm" x="490" y="218">sem CGI</text>
+			<g class="st" id="st-acc" style="--c: var(--violet)"><rect x="30" y="87" width="120" height="56" rx="14"/><text x="90" y="121">accept</text></g>
+			<g class="st" id="st-read" style="--c: var(--amber)"><rect x="230" y="87" width="120" height="56" rx="14"/><text x="290" y="113">LER</text><text class="sm" x="290" y="132">POLLIN</text></g>
+			<g class="st dash" id="st-cgi" style="--c: var(--orange)"><rect x="430" y="87" width="120" height="56" rx="14"/><text x="490" y="121">CGI</text></g>
+			<g class="st" id="st-send" style="--c: var(--blue)"><rect x="630" y="87" width="120" height="56" rx="14"/><text x="690" y="113">ENVIAR</text><text class="sm" x="690" y="132">POLLOUT</text></g>
+			<g class="st" id="st-close" style="--c: var(--red)"><circle cx="880" cy="115" r="34"/><text x="880" y="122">✕</text></g>
+			<circle id="s-token" class="token" r="9" cx="0" cy="0"/>
+		</svg>
+	</div>
+</section>
+
+<!-- ======================= PARSER ======================= -->
+<section class="sec" id="parser" style="--c: var(--amber)">
+	<h2>Parser</h2>
+
+	<div class="duo parse">
+		<div class="req" id="preq">
+			<div class="ln" data-i="0"></div>
+			<div class="ln" data-i="1"></div>
+			<div class="ln" data-i="2"></div>
+			<div class="ln" data-i="3"></div>
+			<div class="ln" data-i="4"></div>
+		</div>
+
+		<svg class="fsm" viewBox="0 0 620 330" role="img" aria-label="Máquina de estados">
+			<path class="wire" d="M150,70 L210,70"/>
+			<path class="wire" d="M350,70 L410,70"/>
+			<path class="wire" d="M480,98 L480,160"/>
+			<path class="wire" d="M550,62 C600,62 600,30 550,30 L520,30"/>
+			<path class="wire err" d="M80,98 C80,240 200,270 230,270"/>
+			<path class="wire err" d="M280,98 L280,240"/>
+			<text class="sm" x="585" y="20">chunked ↻</text>
+			<g class="f" id="f-rl"><rect x="10" y="42" width="140" height="56" rx="14"/><text x="80" y="76">LINHA</text></g>
+			<g class="f" id="f-h"><rect x="210" y="42" width="140" height="56" rx="14"/><text x="280" y="76">HEADERS</text></g>
+			<g class="f" id="f-b"><rect x="410" y="42" width="140" height="56" rx="14"/><text x="480" y="76">BODY</text></g>
+			<g class="f ok" id="f-ok"><rect x="410" y="160" width="140" height="56" rx="14"/><text x="480" y="194">✓ Routing</text></g>
+			<g class="f ko" id="f-ko"><rect x="230" y="240" width="140" height="56" rx="14"/><text x="300" y="274">✕ <tspan id="f-code">400</tspan></text></g>
+		</svg>
+	</div>
+</section>
+
+<!-- ======================= ROUTING ======================= -->
+<section class="sec" id="routing" style="--c: var(--pink)">
+	<h2>Routing</h2>
+
+	<svg class="gates" id="gates" viewBox="0 0 1000 270" role="img" aria-label="Quatro perguntas do routing">
+		<path id="g-0" class="wire" d="M30,100 L200,100"/>
+		<path id="g-1" class="wire" d="M200,100 L400,100"/>
+		<path id="g-2" class="wire" d="M400,100 L600,100"/>
+		<path id="g-3" class="wire" d="M600,100 L800,100"/>
+		<path id="g-4" class="wire" d="M800,100 L880,100"/>
+		<path id="x-0" class="wire" d="M200,100 L200,200"/>
+		<path id="x-1" class="wire" d="M400,100 L400,200"/>
+		<path id="x-2" class="wire" d="M600,100 L600,200"/>
+		<path id="x-3" class="wire" d="M800,100 L800,200"/>
+
+		<g class="gate" id="gt-0"><line x1="200" y1="62" x2="200" y2="138"/><text x="200" y="48">location?</text></g>
+		<g class="gate" id="gt-1"><line x1="400" y1="62" x2="400" y2="138"/><text x="400" y="48">return?</text></g>
+		<g class="gate" id="gt-2"><line x1="600" y1="62" x2="600" y2="138"/><text x="600" y="48">método?</text></g>
+		<g class="gate" id="gt-3"><line x1="800" y1="62" x2="800" y2="138"/><text x="800" y="48">.py?</text></g>
+
+		<g class="exit s4" id="ex-0"><rect x="160" y="204" width="80" height="40" rx="12"/><text x="200" y="230">404</text></g>
+		<g class="exit s3" id="ex-1"><rect x="360" y="204" width="80" height="40" rx="12"/><text x="400" y="230">301</text></g>
+		<g class="exit s4" id="ex-2"><rect x="560" y="204" width="80" height="40" rx="12"/><text x="600" y="230">405</text></g>
+		<g class="exit cg" id="ex-3"><rect x="760" y="204" width="80" height="40" rx="12"/><text x="800" y="230">CGI</text></g>
+		<g class="exit fs" id="ex-4"><rect x="880" y="78" width="110" height="44" rx="12"/><text x="935" y="106">FileSystem</text></g>
+
+		<g id="g-pk" class="gpk"><circle r="10"/><text y="-18" id="g-pk-t"></text></g>
+	</svg>
+</section>
+
+<!-- ======================= FILESYSTEM ======================= -->
+<section class="sec" id="fs" style="--c: var(--green)">
+	<h2>FileSystem</h2>
+
+	<div class="path-anim">
+		<span class="pp root">www</span>
+		<span class="pp plus">+</span>
+		<span class="pp uri">/uploads/a.txt</span>
+		<span class="pp eq">=</span>
+		<span class="pp full">www/uploads/a.txt</span>
+	</div>
+
+	<svg class="lanes" viewBox="0 0 900 270" role="img" aria-label="GET POST DELETE">
+		<g class="lane" style="--c: var(--cyan)">
+			<text class="m" x="20" y="56">GET</text>
+			<path class="wire" d="M110,50 L560,50"/>
+			<g class="ico" transform="translate(320,26)"><path d="M0,0 h28 l10,10 v38 h-38 z"/><path d="M8,20 h22 M8,28 h22 M8,36 h14"/></g>
+			<circle class="dot" r="8"><animateMotion dur="2.4s" repeatCount="indefinite" path="M110,50 L560,50"/></circle>
+			<g class="res"><rect x="580" y="30" width="70" height="40" rx="12" class="s2"/><text x="615" y="56">200</text></g>
+			<g class="res"><rect x="665" y="30" width="70" height="40" rx="12" class="s4"/><text x="700" y="56">403</text></g>
+			<g class="res"><rect x="750" y="30" width="70" height="40" rx="12" class="s4"/><text x="785" y="56">404</text></g>
+		</g>
+		<g class="lane" style="--c: var(--amber)">
+			<text class="m" x="20" y="141">POST</text>
+			<path class="wire" d="M110,135 L560,135"/>
+			<g class="ico" transform="translate(320,111)"><path d="M0,0 h28 l10,10 v38 h-38 z"/><path d="M19,17 v20 M9,27 h20"/></g>
+			<circle class="dot" r="8"><animateMotion dur="2.4s" begin="-0.8s" repeatCount="indefinite" path="M110,135 L560,135"/></circle>
+			<g class="res"><rect x="580" y="115" width="70" height="40" rx="12" class="s2"/><text x="615" y="141">201</text></g>
+			<g class="res"><rect x="665" y="115" width="70" height="40" rx="12" class="s4"/><text x="700" y="141">409</text></g>
+		</g>
+		<g class="lane" style="--c: var(--red)">
+			<text class="m" x="20" y="226">DELETE</text>
+			<path class="wire" d="M110,220 L560,220"/>
+			<g class="ico" transform="translate(320,198)"><path d="M2,10 h34 M10,10 v-6 h18 v6 M6,10 l3,36 h20 l3,-36"/></g>
+			<circle class="dot" r="8"><animateMotion dur="2.4s" begin="-1.6s" repeatCount="indefinite" path="M110,220 L560,220"/></circle>
+			<g class="res"><rect x="580" y="200" width="70" height="40" rx="12" class="s2"/><text x="615" y="226">204</text></g>
+			<g class="res"><rect x="665" y="200" width="70" height="40" rx="12" class="s4"/><text x="700" y="226">404</text></g>
+		</g>
+	</svg>
+</section>
+
+<!-- ======================= CGI ======================= -->
+<section class="sec" id="cgi" style="--c: var(--orange)">
+	<h2>CGI</h2>
+
+	<svg class="cgi" id="cgi-svg" viewBox="0 0 900 330" role="img" aria-label="Processo pai e filho com dois pipes">
+		<path d="M145,60 C145,10 755,10 755,60" class="fork"/>
+		<text x="450" y="50" class="tag-t">fork() + execve()</text>
+
+		<rect x="20" y="60" width="250" height="230" rx="18" class="proc parent"/>
+		<text x="145" y="110" class="pt">WebServ</text>
+		<text x="145" y="250" class="ps">pipes no poll()</text>
+
+		<g class="child-g">
+			<rect x="630" y="60" width="250" height="230" rx="18" class="proc child"/>
+			<text x="755" y="110" class="pt">python3</text>
+			<text x="755" y="134" class="ps">script.py</text>
+			<circle cx="840" cy="250" r="22" class="timer-bg"/>
+			<circle cx="840" cy="250" r="22" class="timer"/>
+			<text x="840" y="255" class="ps">5 s</text>
+			<text x="755" y="200" class="kill">kill</text>
+		</g>
+
+		<rect x="270" y="140" width="360" height="36" rx="18" class="pipe"/>
+		<line x1="285" y1="158" x2="615" y2="158" class="flow in"/>
+		<text x="450" y="132" class="pl">stdin ← body</text>
+
+		<rect x="270" y="200" width="360" height="36" rx="18" class="pipe"/>
+		<line x1="615" y1="218" x2="285" y2="218" class="flow out"/>
+		<text x="450" y="256" class="pl">stdout → resposta</text>
+
+		<g class="cgi-res ok"><rect x="95" y="150" width="100" height="44" rx="12" class="s2"/><text x="145" y="179">200</text></g>
+		<g class="cgi-res ko"><rect x="95" y="150" width="100" height="44" rx="12" class="s5"/><text x="145" y="179">504</text></g>
+	</svg>
+</section>
+
+<!-- ======================= FIM ======================= -->
+<section class="sec" id="fim" style="--c: var(--red)">
+	<h2>Fim</h2>
+
+	<div class="duo even">
+		<svg class="ends" id="ends" viewBox="0 0 460 380" role="img" aria-label="Fim de uma ligação">
+			<text class="h" x="230" y="28">ligação</text>
+			<path class="wire" id="e-0" d="M90,122 C150,140 170,190 196,200"/>
+			<path class="wire" id="e-1" d="M370,122 C310,140 290,190 264,200"/>
+			<path class="wire" id="e-2" d="M90,298 C150,280 170,230 196,220"/>
+			<path class="wire" id="e-3" d="M370,298 C310,280 290,230 264,220"/>
+			<g class="cause" id="ec-0"><rect x="20" y="78" width="140" height="44" rx="12"/><text x="90" y="105">recv = 0</text></g>
+			<g class="cause" id="ec-1"><rect x="300" y="78" width="140" height="44" rx="12"/><text x="370" y="105">close</text></g>
+			<g class="cause" id="ec-2"><rect x="20" y="298" width="140" height="44" rx="12"/><text x="90" y="325">POLLERR</text></g>
+			<g class="cause" id="ec-3"><rect x="300" y="298" width="140" height="44" rx="12"/><text x="370" y="325">30 s → 408</text></g>
+			<g class="sock" id="e-sock"><circle cx="230" cy="210" r="36"/><text x="230" y="216">fd</text></g>
+		</svg>
+
+		<svg class="ends prog" viewBox="0 0 460 380" role="img" aria-label="Fim do programa">
+			<text class="h" x="230" y="28">programa</text>
+			<path class="inf-bg" d="M230,140 C190,80 100,80 100,140 C100,200 190,200 230,140 C270,80 360,80 360,140 C360,200 270,200 230,140 Z"/>
+			<path class="inf" d="M230,140 C190,80 100,80 100,140 C100,200 190,200 230,140 C270,80 360,80 360,140 C360,200 270,200 230,140 Z"/>
+			<text class="code" x="230" y="232">while (true)</text>
+			<path class="wire err x1" d="M150,250 L110,300"/>
+			<path class="wire err x2" d="M310,250 L350,300"/>
+			<g class="out"><rect x="20" y="302" width="180" height="48" rx="12"/><text x="110" y="331">erro arranque</text></g>
+			<g class="out"><rect x="260" y="302" width="180" height="48" rx="12"/><text x="350" y="331">sinal · Ctrl+C</text></g>
+		</svg>
+	</div>
+</section>
+
+<footer class="files">
+	<span style="--c: var(--violet)">Server_Configuration/</span>
+	<span style="--c: var(--violet)">Network/</span>
+	<span style="--c: var(--cyan)">EventLoop/</span>
+	<span style="--c: var(--amber)">HTTP/</span>
+	<span style="--c: var(--pink)">Routing/</span>
+	<span style="--c: var(--green)">FileSystem/</span>
+	<span style="--c: var(--orange)">Cgi/</span>
+	<span style="--c: var(--blue)">Responses/</span>
+</footer>
+
+<script src="/html/app.js"></script>
+</body>
+</html>

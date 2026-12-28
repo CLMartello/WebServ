@@ -46,16 +46,12 @@ void ListeningSocket::initialize()
 		throw std::runtime_error("[ListeningSocket] Error setting SO_REUSEADDR");
 
 	// Socket not blocking
-	int flags = fcntl(this->_fd, F_GETFL, 0);
-	if (flags == -1 || fcntl(this->_fd, F_SETFL, flags | O_NONBLOCK) == -1)
+	if (fcntl(this->_fd, F_SETFL, O_NONBLOCK) == -1)
 		throw std::runtime_error("[ListeningSocket] Error setting non-blocking");
-		
-	// confguramos la ip:port
-	this->_addr.sin_family = AF_INET;
-	this->_addr.sin_port = htons(_config._port);
 
-	if (inet_pton(AF_INET, _config._host.c_str(), &this->_addr.sin_addr) != 1)
-    	throw std::runtime_error("[ListeningSocket] Invalid IP address");
+	// confguramos la ip:port
+	if (!resolveIPv4(_config._host, _config._port, this->_addr))
+		throw std::runtime_error("[ListeningSocket] Invalid IP address");
 
 	// Asociar el socket a la IP y puerto
 	if (bind(this->_fd, (sockaddr*)&this->_addr, sizeof(this->_addr)) == -1)
@@ -84,12 +80,8 @@ const ServerConfig* ListeningSocket::getServerConfig() const
 
 void ListeningSocket::printAddres()
 {
-    char ip[INET_ADDRSTRLEN];
-
-    inet_ntop(AF_INET, &this->_addr.sin_addr, ip, sizeof(ip));
-
     std::cout << "ServerName: " << this->getServerConfig()->getName()
-			<< " | curl http://" << ip << ":"
+			<< " | curl http://" << ipToString(this->_addr.sin_addr) << ":"
 			<< ntohs(this->_addr.sin_port)
             << "/" << std::endl;
 }

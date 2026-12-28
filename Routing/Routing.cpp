@@ -2,6 +2,7 @@
 #include "../EventLoop/ClientRequest.hpp"
 #include "FileSystem/FileSystem.hpp"
 #include "FileSystem/FileSysInterface.hpp"
+#include "Cgi/Cgi.hpp"
 
 Routing::Routing()
     : _errorStatusCode(200)
@@ -100,15 +101,6 @@ void Routing::handleRedirect(HttpResponse& redirectResponse, const HttpRequest& 
     redirectResponse.setHttpRedirectResponse(request, config);
 }
 
-void Routing::handleCGI(const HttpRequest& request, const LocationConfig& config)
-{
-    (void)*&request;
-    (void)*&config;
-    _action = "CGI";
-    //CGI routeToCgi;
-    //routeToCgi.doSomething(request, locationConfig);
-}
-
 bool Routing::defineCGI(std::map<std::string, std::string> cgiConfig)
 {
     size_t posExtension = _requestPath.rfind(".");
@@ -153,9 +145,8 @@ void Routing::route(ClientRequest& client, const std::vector<LocationConfig>& co
 
     if (_requestPath.rfind(".") != std::string::npos && 
         defineCGI(config[posConfig].getCgi()))
-        return (handleCGI(request, config[posConfig]));
+        return (handleCGI(client, config[posConfig], serverConfig));
 
     defineAction(client, config[posConfig], serverConfig);
 }
-
 
