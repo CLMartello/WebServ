@@ -27,7 +27,8 @@ size_t Routing::matchPath(const std::string& requestPath, const std::vector<Loca
             matches = true;
         else if (requestPath.length() > locationPath.length() &&
                 requestPath.compare(0, locationPath.length(), locationPath) == 0 &&
-                requestPath[locationPath.length()] == '/')
+                (requestPath[locationPath.length()] == '/' ||
+                 locationPath[locationPath.length() - 1] == '/'))
             matches = true;
 
         if (matches && (bestLength < locationPath.length()))
