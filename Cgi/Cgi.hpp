@@ -80,6 +80,5 @@ private:
 std::vector<std::string>	buildEnv(const CgiRequest& req);
 std::vector<char*>			toEnvp(std::vector<std::string>& env);
 
-FileResult					runCgi(const LocationConfig& loc, const CgiRequest& req);
 FileResult					parseCgiOutput(const std::string& raw);
 #endif

@@ -135,10 +135,9 @@ void Cgi::start()
 		return;
 	}
 
+	// No FD_CLOEXEC needed: the child closes every fd >= 3 before execve.
 	if (fcntl(inPipe[1], F_SETFL, O_NONBLOCK) < 0
-		|| fcntl(outPipe[0], F_SETFL, O_NONBLOCK) < 0
-		|| fcntl(inPipe[1], F_SETFD, FD_CLOEXEC) < 0
-		|| fcntl(outPipe[0], F_SETFD, FD_CLOEXEC) < 0)
+		|| fcntl(outPipe[0], F_SETFL, O_NONBLOCK) < 0)
 	{
 		close(inPipe[0]);
 		close(inPipe[1]);
@@ -399,47 +398,6 @@ std::vector<char*> toEnvp(std::vector<std::string>& env)
 		envp.push_back(const_cast<char*>(env[i].c_str()));
 	envp.push_back(NULL);
 	return envp;
-}
-
-FileResult runCgi(const LocationConfig& loc, const CgiRequest& req)
-{
-	Cgi cgi(loc, req, -1);
-	cgi.start();
-	while (!cgi.isDone())
-	{
-		struct pollfd pfds[2];
-		nfds_t nfds = 0;
-		int rfd = cgi.getReadFd();
-		int wfd = cgi.getWriteFd();
-		if (rfd >= 0)
-		{
-			pfds[nfds].fd = rfd;
-			pfds[nfds].events = POLLIN;
-			pfds[nfds].revents = 0;
-			++nfds;
-		}
-		if (wfd >= 0)
-		{
-			pfds[nfds].fd = wfd;
-			pfds[nfds].events = POLLOUT;
-			pfds[nfds].revents = 0;
-			++nfds;
-		}
-
-		int r = (nfds > 0) ? poll(pfds, nfds, 100) : poll(NULL, 0, 10);
-		if (r > 0)
-		{
-			for (nfds_t i = 0; i < nfds; ++i)
-			{
-				if (pfds[i].fd == wfd && (pfds[i].revents & (POLLOUT | POLLERR | POLLHUP)))
-					cgi.onWritable();
-				if (pfds[i].fd == rfd && (pfds[i].revents & (POLLIN | POLLHUP | POLLERR)))
-					cgi.onReadable();
-			}
-		}
-		cgi.tryFinish(time(NULL));
-	}
-	return cgi.getResult();
 }
 
 FileResult parseCgiOutput(const std::string& raw)

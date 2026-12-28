@@ -21,12 +21,19 @@ BUILD_DIR := build
 ###############################################################################
 SRC_FILES := 	./Network/NetworkManage.cpp \
 				./Network/ListeningSocket/ListeningSocket.cpp \
+				./Network/ListeningSocket/SocketAddress.cpp \
 				\
 				./EventLoop/ClientRequest.cpp \
-				./EventLoop/EventLoopPoll.cpp \
 				./EventLoop/EventLoop.cpp \
+				./EventLoop/EventLoopPoll.cpp \
+				./EventLoop/EventLoopIO.cpp \
+				./EventLoop/EventLoopFds.cpp \
+				./EventLoop/EventLoopCgi.cpp \
+				./EventLoop/EventLoopTimeout.cpp \
 				./Routing/Routing.cpp \
+				./Routing/RoutingCgi.cpp \
 				./Responses/HttpResponse.cpp \
+				./Responses/HttpResponseCgi.cpp \
 				\
 				./Server_Configuration/src/Configuration.cpp \
 				./Server_Configuration/src/LocationConfig.cpp \
