@@ -36,6 +36,7 @@ SRC_FILES := 	./Network/NetworkManage.cpp \
 				./EventLoop/EventLoopTimeout.cpp \
 				./Routing/Routing.cpp \
 				./Routing/RoutingCgi.cpp \
+				./Routing/RoutingPath.cpp \
 				./Responses/HttpResponse.cpp \
 				./Responses/HttpResponseCgi.cpp \
 				./Responses/HttpResponseRedirect.cpp \

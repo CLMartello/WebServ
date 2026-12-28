@@ -33,6 +33,7 @@ private:
     void handleRedirect(HttpResponse &redirectResponse, const HttpRequest& request, const LocationConfig& config);
     void handleCGI(ClientRequest& client, const LocationConfig& config, const ServerConfig& serverConfig);
     bool defineCGI(std::map<std::string, std::string> cgiConfig);
+    bool cleanRequestPath(ClientRequest& client, const ServerConfig& serverConfig);
 
     void routingReset();
 };

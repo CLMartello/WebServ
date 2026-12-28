@@ -126,6 +126,8 @@ void Routing::route(ClientRequest& client, const std::vector<LocationConfig>& co
 {
     const HttpRequest& request = client.getHttpRequest(); 
 
+    if (!cleanRequestPath(client, serverConfig))
+        return;
     _requestPath = request.getPath();
     size_t posConfig = matchPath(_requestPath, config);
     
