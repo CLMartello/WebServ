@@ -5,6 +5,10 @@ NAME_1 = WebServer
 
 CFLAGS = -Wall -Wextra -Werror -std=c++98
 
+# -MMD -MP write a .d file per object listing the headers it includes,
+# so changing a .hpp rebuilds every .cpp that uses it.
+DEPFLAGS = -MMD -MP
+
 CC = c++
 
 INC = -I ./
@@ -20,20 +24,26 @@ BUILD_DIR := build
 #                               Source Files                                  #
 ###############################################################################
 SRC_FILES := 	./Network/NetworkManage.cpp \
+				./Network/NetworkManageInit.cpp \
 				./Network/ListeningSocket/ListeningSocket.cpp \
 				./Network/ListeningSocket/SocketAddress.cpp \
+				./Network/ListeningSocket/ListeningSocketHosts.cpp \
 				\
 				./EventLoop/ClientRequest.cpp \
+				./EventLoop/ClientRequestHost.cpp \
 				./EventLoop/EventLoop.cpp \
 				./EventLoop/EventLoopPoll.cpp \
 				./EventLoop/EventLoopIO.cpp \
+				./EventLoop/EventLoopSend.cpp \
 				./EventLoop/EventLoopFds.cpp \
 				./EventLoop/EventLoopCgi.cpp \
 				./EventLoop/EventLoopTimeout.cpp \
 				./Routing/Routing.cpp \
 				./Routing/RoutingCgi.cpp \
+				./Routing/RoutingPath.cpp \
 				./Responses/HttpResponse.cpp \
 				./Responses/HttpResponseCgi.cpp \
+				./Responses/HttpResponseRedirect.cpp \
 				\
 				./Server_Configuration/src/Configuration.cpp \
 				./Server_Configuration/src/LocationConfig.cpp \
@@ -92,7 +102,9 @@ $(BUILD_DIR):
 ###############################################################################
 $(BUILD_DIR)/%.o: %.cpp
 	@mkdir -p $(@D)
-	@$(CC) $(CFLAGS) $(INC) -c $< -o $@
+	@$(CC) $(CFLAGS) $(DEPFLAGS) $(INC) -c $< -o $@
+
+-include $(OBJ_FILES:.o=.d)
 
 ###############################################################################
 #                               Build executable                              #

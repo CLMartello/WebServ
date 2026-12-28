@@ -109,7 +109,8 @@ Start the server by passing the path to a configuration file:
 ./WebServer config_files/standard.config
 ```
 
-The executable expects exactly one argument: the configuration file path. The provided `standard.config` listens on `127.0.0.1:8080`.
+The configuration file is optional: without it, the server uses
+`config_files/standard.config`, which listens on `127.0.0.1:8080`.
 
 Leave the server running and test it from a second terminal:
 
@@ -139,6 +140,13 @@ Press `Ctrl+C` in the server terminal to stop it.
 
 ### Use of AI
 
-AI was used during the planning phase to help interpret the project subject,
-propose component boundaries, and organize the GitHub Project. AI-generated suggestions are
-reviewed by the team against the project subject. The implementation must remain fully understood and maintainable by every team member.
+We used AI tools, ChatGPT and Claude, in three roles:
+
+- **Bug fixing:** finding, reproducing, and fixing bugs.
+- **Project management:** interpreting the subject, proposing component
+  boundaries, and organizing the tasks in the GitHub Project.
+- **Final review:** reviewing the finished work against the subject before
+  delivery.
+
+The team checked every AI suggestion against the project subject. Every team
+member fully understands the implementation and can maintain it.

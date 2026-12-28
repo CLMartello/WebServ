@@ -24,6 +24,7 @@ struct CgiRequest
 	std::string			method;
 	std::string			scriptName;
 	std::string			scriptPath;
+	std::string			pathInfo;
 	std::string			query;
 	std::string			body;
 	std::string			remoteAddr;

@@ -2,11 +2,11 @@
 #include <stdexcept>
 
 ClientRequest::ClientRequest()
-	: _id(0), _serverConfig(NULL), _responseBytesSent(0), _closeAfterResponse(false), _cgi(NULL)
+	: _id(0), _serverConfig(NULL), _responseBytesSent(0), _closeAfterResponse(false), _cgi(NULL), _listener(NULL)
 {};
 
 ClientRequest::ClientRequest(int id)
-	: _id(id), _serverConfig(NULL), _responseBytesSent(0), _closeAfterResponse(false), _cgi(NULL)
+	: _id(id), _serverConfig(NULL), _responseBytesSent(0), _closeAfterResponse(false), _cgi(NULL), _listener(NULL)
 {};
 
 ClientRequest::ClientRequest(const ClientRequest& other)
@@ -21,6 +21,7 @@ ClientRequest::ClientRequest(const ClientRequest& other)
 	, _responseBytesSent(other._responseBytesSent)
 	, _closeAfterResponse(other._closeAfterResponse)
 	, _cgi(NULL)
+	, _listener(other._listener)
 {
 	if (other._cgi != NULL)
 		throw std::runtime_error("[ClientRequest] Cannot copy a client associated with a CGI");
@@ -48,6 +49,7 @@ ClientRequest& ClientRequest::operator=(const ClientRequest& other)
 		this->_responseBuffer = other._responseBuffer;
 		this->_responseBytesSent = other._responseBytesSent;
 		this->_closeAfterResponse = other._closeAfterResponse;
+		this->_listener = other._listener;
 	}
 	return (*this);
 };

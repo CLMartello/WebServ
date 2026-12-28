@@ -373,7 +373,9 @@ std::vector<std::string> buildEnv(const CgiRequest& req)
 	/*Other contextual environment, retrieved from req*/
 	env.push_back("REQUEST_METHOD=" + req.method);
 	env.push_back("SCRIPT_NAME=" + req.scriptName);
-	env.push_back("SCRIPT_FILENAME=" + req.scriptPath);
+	// The child chdir()s to the script folder, so only the file name is valid there.
+	env.push_back("SCRIPT_FILENAME=" + req.scriptPath.substr(req.scriptPath.find_last_of('/') + 1));
+	env.push_back("PATH_INFO=" + req.pathInfo);
 	env.push_back("QUERY_STRING=" + req.query);
 	env.push_back("CONTENT_LENGTH=" + toString(req.body.size()));
 	env.push_back("REMOTE_ADDR=" + req.remoteAddr);

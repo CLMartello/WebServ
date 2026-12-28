@@ -53,8 +53,12 @@ class EventLoop
 		void			handleClientEvent(int clientFd, short revents);
 		void 			readClientWithPoll(int clientFd);
 		ssize_t			accionForRead(int clientFd);
+		bool			feedParser(int clientFd, const char* data, size_t size);
+
+		// EventLoopSend.cpp
 		void			queueResponse(int clientFd, const std::string& response, bool closeAfter);
 		bool			sendWithPoll(int clientFd);
+		void			startNextRequest(int clientFd);
 
 		// EventLoopFds.cpp
 		void			addPollFd(int fd, short events);

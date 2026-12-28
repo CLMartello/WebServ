@@ -36,57 +36,28 @@ ssize_t	EventLoop::accionForRead(int clientFd)
 	std::cout.write(buffer, bytes);
 	std::cout << RESET;
 
+	_lastActivity[clientFd] = time(NULL);
+	if (!feedParser(clientFd, buffer, static_cast<size_t>(bytes)))
+		return (-1);
+	return (bytes);
+}
+
+// Gives bytes to the parser (size 0 = only what it already buffered,
+// e.g. a pipelined request) and queues the response when it is ready.
+bool	EventLoop::feedParser(int clientFd, const char* data, size_t size)
+{
 	ClientRequest& client = getClient(clientFd);
 	const ServerConfig* serverConfig = client.getServerConfig();
-	if (serverConfig == NULL)
-		return (-1);
-	_lastActivity[clientFd] = time(NULL);
 
+	if (serverConfig == NULL)
+		return (false);
 	client.getParser().setMaximumBodySize(serverConfig->getMaxBodySize());
-	ParseResult result = client.getParser().parse(client, buffer, bytes, *serverConfig);
+	ParseResult result = client.getParser().parse(client, data, size, *serverConfig);
 
 	if (result._parsingStatus == COMPLETE && client.hasCgi())
 		registerCgiFds(clientFd);
 	else if (result._parsingStatus == COMPLETE || result._parsingStatus == ERROR)
 		queueResponse(clientFd, client.getHttpResponse().getFinalResponse(),
 			client.getHttpRequest().getCloseConnection() || result._parsingStatus == ERROR);
-	return (bytes);
-}
-
-// After a parse error the rest of the buffer is garbage, so the
-// connection is closed; "Connection: close" tells the client so.
-void	EventLoop::queueResponse(int clientFd, const std::string& response, bool closeAfter)
-{
-	std::string	out = response;
-	size_t		headEnd = out.find("\r\n\r\n");
-	size_t		found = out.find("Connection: close");
-
-	if (closeAfter && headEnd != std::string::npos && (found == std::string::npos || found > headEnd))
-		out.insert(out.find("\r\n") + 2, "Connection: close\r\n");
-	getClient(clientFd).setResponseBuffer(out, closeAfter);
-	setClientEvents(clientFd, POLLOUT);
-}
-
-// Returns true when the connection must be closed.
-bool	EventLoop::sendWithPoll(int clientFd)
-{
-	ClientRequest& client = getClient(clientFd);
-	const std::string& buffer = client.getResponseBuffer();
-	std::size_t bytesSent = client.getResponseBytesSent();
-
-	ssize_t sent = send(clientFd, buffer.data() + bytesSent, buffer.size() - bytesSent, MSG_NOSIGNAL);
-	if (sent <= 0)
-		return (true);
-	_lastActivity[clientFd] = time(NULL);
-	client.advanceResponseBytes(static_cast<std::size_t>(sent));
-	if (client.getResponseBytesSent() < buffer.size())
-		return (false);
-	if (client.getCloseAfterResponse())
-		return (true);
-
-	client.clearResponseBuffer();
-	setClientEvents(clientFd, POLLIN);
-	client.getParser().resetParser();
-	client.getHttpResponse().resetHttpResponse();
-	return (false);
+	return (true);
 }
