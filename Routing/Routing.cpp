@@ -93,6 +93,10 @@ void Routing::defineAction(ClientRequest& client, const LocationConfig& config, 
         fileResponse.setHttpUploadResponse(file.location, request);
     else if (method == "DELETE" && file.status == 204)
         fileResponse.setHttpDeleteResponse(request);
+    else if (method == "GET" && file.status == 301)
+        fileResponse.setHttpLocationResponse(301, file.location, request);
+    else
+        fileResponse.setHttpErrorResponse(500, request, serverConfig);
 }
 
 void Routing::handleRedirect(HttpResponse& redirectResponse, const HttpRequest& request, const LocationConfig& config)
