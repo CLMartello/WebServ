@@ -35,6 +35,7 @@ SRC_FILES := 	./Network/NetworkManage.cpp \
 				./Routing/RoutingCgi.cpp \
 				./Responses/HttpResponse.cpp \
 				./Responses/HttpResponseCgi.cpp \
+				./Responses/HttpResponseRedirect.cpp \
 				\
 				./Server_Configuration/src/Configuration.cpp \
 				./Server_Configuration/src/LocationConfig.cpp \
