@@ -109,7 +109,8 @@ Start the server by passing the path to a configuration file:
 ./WebServer config_files/standard.config
 ```
 
-The executable expects exactly one argument: the configuration file path. The provided `standard.config` listens on `127.0.0.1:8080`.
+The configuration file is optional: without it, the server uses
+`config_files/standard.config`, which listens on `127.0.0.1:8080`.
 
 Leave the server running and test it from a second terminal:
 
