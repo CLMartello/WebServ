@@ -90,6 +90,11 @@ const std::string& HttpRequest::getPath() const
     return (_path);
 }
 
+void HttpRequest::setPath(const std::string& path)
+{
+    _path = path;
+}
+
 const std::string& HttpRequest::getQuery() const
 {
     return (_query);

@@ -44,7 +44,8 @@ ParseResult Parser::parse(ClientRequest &client, const char* bytes, std::size_t 
     {
         _result._parsingStatus = COMPLETE;
         client.getHttpRequest() = getHttpRequest();
-        client.getRouting().route(client, serverConfig.getLocations(), serverConfig);
+        const ServerConfig& server = client.selectServer(serverConfig);
+        client.getRouting().route(client, server.getLocations(), server);
         //resetParser();
     }
     if (_state == FAILED)
@@ -257,6 +258,8 @@ bool Parser::parseChunkSize()
 
 bool Parser::parseChunkBody()
 {
+    if (_incompleteBuffer.size() < _currentChunkSize + 2)
+        return (false);
     _httpRequest.setBody(_incompleteBuffer, _currentChunkSize);
     _incompleteBuffer.erase(0, _currentChunkSize);
 
@@ -300,7 +303,6 @@ const HttpRequest Parser::getHttpRequest() const
 void Parser::setMaximumBodySize(std::size_t limit)
 {
     _maximumBodySize = limit;
-    std::cout << "The maximun body size is: " << _maximumBodySize << std::endl;
 }
 
 void Parser::resetParser()

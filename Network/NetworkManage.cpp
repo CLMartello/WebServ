@@ -20,24 +20,6 @@ NetworkManage& NetworkManage::operator=(const NetworkManage& other)
 NetworkManage::~NetworkManage()
 {};
 
-void NetworkManage::initialize()
-{
-	// config for config
-	for (std::size_t i = 0; i < _serverConfig.size(); i++)
-	{
-		// interface for interface
-		for (std::size_t x = 0; x < _serverConfig[i].getInterfaces().size(); x++)
-		{
-			ListeningSocket socket = ListeningSocket(_serverConfig[i].getInterfaces()[x]);
-
-			// init Socket with ip and port
-			socket.initialize();
-			socket.setServerConfig(_serverConfig[i]);
-			_listeningSockets.push_back(socket);
-		}
-	}
-}
-
 std::vector<ListeningSocket> NetworkManage::getSockets()
 {
 	return (_listeningSockets);

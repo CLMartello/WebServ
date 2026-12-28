@@ -40,6 +40,7 @@ public:
 
     void setHttpErrorResponse(int errorNumber, const HttpRequest& request, const ServerConfig& serverConfig);
     void setHttpRedirectResponse(const HttpRequest& request, const LocationConfig& config);
+    void setHttpLocationResponse(int code, const std::string& location, const HttpRequest& request);
     void setHttpUploadResponse(std::string location, const HttpRequest& request);
     void setHttpDeleteResponse(const HttpRequest& request);
     void setHttpStaticResponse(int statusCode, std::string contentType, std::string body, const HttpRequest& request);

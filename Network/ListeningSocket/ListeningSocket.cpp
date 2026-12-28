@@ -12,7 +12,7 @@ ListeningSocket::ListeningSocket(const _interfaceStruct& config) : _config(confi
 };
 
 ListeningSocket::ListeningSocket(const ListeningSocket& other)
-	: _config(other._config), _serverConfig(other._serverConfig),
+	: _config(other._config), _serverConfigs(other._serverConfigs),
 	  _addr(other._addr), _fd(other._fd)
 {
 };
@@ -22,7 +22,7 @@ ListeningSocket& ListeningSocket::operator=(const ListeningSocket& other)
 	if (this != &other)
 	{
 		_config = other._config;
-		_serverConfig = other._serverConfig;
+		_serverConfigs = other._serverConfigs;
 		_addr = other._addr;
 		_fd = other._fd;
 	}
@@ -70,12 +70,15 @@ int	ListeningSocket::getFd() const
 
 void ListeningSocket::setServerConfig(const ServerConfig& config)
 {
-	_serverConfig = config;
+	_serverConfigs.clear();
+	_serverConfigs.push_back(config);
 };
 
 const ServerConfig* ListeningSocket::getServerConfig() const
 {
-	return (&_serverConfig);
+	if (_serverConfigs.empty())
+		return (NULL);
+	return (&_serverConfigs[0]);
 };
 
 void ListeningSocket::printAddres()

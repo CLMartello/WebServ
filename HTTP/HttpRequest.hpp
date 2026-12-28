@@ -32,6 +32,7 @@ public:
     const std::string& getMethod() const;
     const std::vector<Header>& getHeaders() const;
     const std::string& getPath() const;
+    void setPath(const std::string& path);
     const std::string& getQuery() const;
     const std::string& getBody() const;
     bool getCloseConnection() const;

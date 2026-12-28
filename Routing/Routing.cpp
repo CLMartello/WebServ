@@ -27,7 +27,8 @@ size_t Routing::matchPath(const std::string& requestPath, const std::vector<Loca
             matches = true;
         else if (requestPath.length() > locationPath.length() &&
                 requestPath.compare(0, locationPath.length(), locationPath) == 0 &&
-                requestPath[locationPath.length()] == '/')
+                (requestPath[locationPath.length()] == '/' ||
+                 locationPath[locationPath.length() - 1] == '/'))
             matches = true;
 
         if (matches && (bestLength < locationPath.length()))
@@ -93,6 +94,10 @@ void Routing::defineAction(ClientRequest& client, const LocationConfig& config, 
         fileResponse.setHttpUploadResponse(file.location, request);
     else if (method == "DELETE" && file.status == 204)
         fileResponse.setHttpDeleteResponse(request);
+    else if (method == "GET" && file.status == 301)
+        fileResponse.setHttpLocationResponse(301, file.location, request);
+    else
+        fileResponse.setHttpErrorResponse(500, request, serverConfig);
 }
 
 void Routing::handleRedirect(HttpResponse& redirectResponse, const HttpRequest& request, const LocationConfig& config)
@@ -103,15 +108,10 @@ void Routing::handleRedirect(HttpResponse& redirectResponse, const HttpRequest& 
 
 bool Routing::defineCGI(std::map<std::string, std::string> cgiConfig)
 {
-    size_t posExtension = _requestPath.rfind(".");
-    std::string extension = _requestPath.substr(posExtension, _requestPath.length());
-    
-    std::map<std::string, std::string>::const_iterator it;
-    it = cgiConfig.find(extension);
+    std::string script;
+    std::string pathInfo;
 
-    if (it != cgiConfig.end())
-        return (true);
-    return (false);
+    return (splitCgiPath(_requestPath, cgiConfig, script, pathInfo));
 }
 
 void Routing::routingReset()
@@ -126,6 +126,8 @@ void Routing::route(ClientRequest& client, const std::vector<LocationConfig>& co
 {
     const HttpRequest& request = client.getHttpRequest(); 
 
+    if (!cleanRequestPath(client, serverConfig))
+        return;
     _requestPath = request.getPath();
     size_t posConfig = matchPath(_requestPath, config);
     
