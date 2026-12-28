@@ -300,7 +300,6 @@ const HttpRequest Parser::getHttpRequest() const
 void Parser::setMaximumBodySize(std::size_t limit)
 {
     _maximumBodySize = limit;
-    std::cout << "The maximun body size is: " << _maximumBodySize << std::endl;
 }
 
 void Parser::resetParser()

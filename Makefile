@@ -27,6 +27,7 @@ SRC_FILES := 	./Network/NetworkManage.cpp \
 				./EventLoop/EventLoop.cpp \
 				./EventLoop/EventLoopPoll.cpp \
 				./EventLoop/EventLoopIO.cpp \
+				./EventLoop/EventLoopSend.cpp \
 				./EventLoop/EventLoopFds.cpp \
 				./EventLoop/EventLoopCgi.cpp \
 				./EventLoop/EventLoopTimeout.cpp \
