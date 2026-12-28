@@ -37,4 +37,7 @@ private:
     void routingReset();
 };
 
+bool splitCgiPath(const std::string& path, const std::map<std::string, std::string>& cgi,
+                  std::string& script, std::string& pathInfo);
+
 #endif

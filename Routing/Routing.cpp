@@ -108,15 +108,10 @@ void Routing::handleRedirect(HttpResponse& redirectResponse, const HttpRequest& 
 
 bool Routing::defineCGI(std::map<std::string, std::string> cgiConfig)
 {
-    size_t posExtension = _requestPath.rfind(".");
-    std::string extension = _requestPath.substr(posExtension, _requestPath.length());
-    
-    std::map<std::string, std::string>::const_iterator it;
-    it = cgiConfig.find(extension);
+    std::string script;
+    std::string pathInfo;
 
-    if (it != cgiConfig.end())
-        return (true);
-    return (false);
+    return (splitCgiPath(_requestPath, cgiConfig, script, pathInfo));
 }
 
 void Routing::routingReset()
