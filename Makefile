@@ -59,6 +59,7 @@ SRC_FILES := 	./Network/NetworkManage.cpp \
 				./FileSystem/FileSysInterface.cpp \
 				\
 				./Cgi/Cgi.cpp \
+				./Cgi/CgiPipeEnd.cpp \
 				main.cpp
 
 OBJ_FILES := $(patsubst %.cpp,$(BUILD_DIR)/%.o,$(patsubst ./%,%,$(SRC_FILES)))
