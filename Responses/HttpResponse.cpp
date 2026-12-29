@@ -164,6 +164,5 @@ void HttpResponse::resetHttpResponse()
 
 const std::string HttpResponse::getFinalResponse() const
 {
-    printHttpResponse();
     return (_finalResponse);
 }

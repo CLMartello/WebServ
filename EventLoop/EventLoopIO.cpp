@@ -32,9 +32,6 @@ ssize_t	EventLoop::accionForRead(int clientFd)
 	ssize_t bytes = recv(clientFd, buffer, sizeof(buffer), 0);
 	if (bytes <= 0)
 		return (bytes);
-	std::cout << BLUE;
-	std::cout.write(buffer, bytes);
-	std::cout << RESET;
 
 	_lastActivity[clientFd] = time(NULL);
 	if (!feedParser(clientFd, buffer, static_cast<size_t>(bytes)))
