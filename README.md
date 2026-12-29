@@ -106,7 +106,7 @@ make
 Start the server by passing the path to a configuration file:
 
 ```bash
-./WebServer config_files/standard.config
+./webserver config_files/standard.config
 ```
 
 The configuration file is optional: without it, the server uses
